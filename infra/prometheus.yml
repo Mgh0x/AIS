@@ -1,0 +1,15 @@
+# Prometheus local config (FAZ 008 infra).
+# Scrapes the OTel collector's Prometheus endpoint; backend /metrics target
+# (scout-api) is wired in at FAZ 010 once the app exposes metrics.
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: otel-collector
+    static_configs:
+      - targets: ["otel-collector:8889"]
+
+  # scout-api metrics flow via OTLP (app -> collector -> prometheus exporter
+  # at :8889 above); no direct app scrape needed (FAZ 010).

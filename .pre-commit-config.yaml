@@ -1,0 +1,23 @@
+repos:
+  - repo: local
+    hooks:
+      - id: constitution
+        name: Engineering Constitution gates
+        entry: python backend/scripts/constitution_check.py
+        language: system
+        pass_filenames: false
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --directory backend ruff check src tests scripts migrations
+        language: system
+        pass_filenames: false
+      - id: mypy
+        name: mypy --strict
+        entry: uv run --directory backend mypy
+        language: system
+        pass_filenames: false
+      - id: pytest
+        name: pytest
+        entry: uv run --directory backend pytest -q
+        language: system
+        pass_filenames: false

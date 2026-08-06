@@ -1,0 +1,135 @@
+# FAZ 007 — CI Quality Gates (RISK-014 mitigation)
+#
+# Required checks on every push/PR: Engineering Constitution gates
+# (R1–R6 checker + ruff + mypy --strict) and the full test suite.
+# Uses the canonical uv toolchain (Python 3.12 pinned via backend/.python-version,
+# lockfile enforced with --frozen so CI never silently re-resolves deps).
+# setup-uv is SHA-pinned per the official uv GitHub integration guide (supply chain).
+#
+# NOTE: make these the branch's REQUIRED status checks in GitHub settings for
+# the merge/push guard to be fully enforced.
+
+name: quality-gates
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-gates-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets-scan:
+    name: secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history so gitleaks can scan past commits too
+
+      # No GITLEAKS_LICENSE needed for personal-account repos (gitleaks.io);
+      # organizations need a free license — set GITLEAKS_LICENSE as an org
+      # secret if this repo ever moves to one.
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  codeql:
+    name: SAST (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@5595ccaf912efad79be6eef63a5619ff05969be3 # v4.37.6
+        with:
+          languages: python
+
+      - name: Perform CodeQL analysis
+        uses: github/codeql-action/analyze@5595ccaf912efad79be6eef63a5619ff05969be3 # v4.37.6
+
+  gates:
+    name: constitution + tests
+    runs-on: ubuntu-latest
+    env:
+      # Least-privilege split (FAZ 020, RISK-018): the app/test role cannot
+      # ALTER/DISABLE TRIGGER on WORM tables; migrations run as the owner via
+      # SC_MIGRATION_DATABASE_URL. scout_app is created by migration 0011,
+      # which always runs first (conftest.reset_schema uses the owner URL).
+      SC_DATABASE_URL: postgresql+asyncpg://scout_app:scout-app-dev-only@localhost:5432/scout_test
+      SC_TEST_DATABASE_URL: postgresql+asyncpg://scout_app:scout-app-dev-only@localhost:5432/scout_test
+      SC_MIGRATION_DATABASE_URL: postgresql+asyncpg://scout:scout@localhost:5432/scout_test
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: scout
+          POSTGRES_PASSWORD: scout
+          POSTGRES_DB: scout_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scout -d scout_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv (SHA-pinned)
+        uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+
+      - name: Sync dependencies (frozen lockfile)
+        working-directory: backend
+        run: uv sync --extra dev --frozen
+
+      - name: Constitution gates (R1-R6 + ruff + mypy)
+        run: make constitution
+
+      - name: Apply migrations and check for drift
+        run: |
+          make migrate
+          make migration-check
+
+      - name: Test suite
+        run: make test
+
+      - name: Build distributions
+        working-directory: backend
+        run: uv build
+
+      - name: Dependency audit
+        working-directory: backend
+        run: uv run --with pip-audit pip-audit --strict
+
+  container-scan:
+    name: container image scan (Trivy)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build image
+        run: docker build -t scout-api:ci ./backend
+
+      - name: Trivy vulnerability scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: scout-api:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH

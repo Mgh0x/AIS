@@ -1,0 +1,224 @@
+# SCOUT local infrastructure (FAZ 008)
+#
+# PG + Redis + MinIO (object storage) + MLflow (tracking/registry) +
+# OTel collector + Prometheus + Grafana (observability).
+# Start everything and wait for health: `make up` (docker compose up -d --wait).
+# Local dev credentials only — never for non-local environments.
+
+name: scout
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: scout-postgres
+    environment:
+      POSTGRES_USER: scout
+      POSTGRES_PASSWORD: scout
+      POSTGRES_DB: scout
+    ports:
+      - "5432:5432"
+    volumes:
+      - scout_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scout -d scout"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: scout-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - scout_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2025-09-07T16-13-09Z
+    container_name: scout-minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: scout
+      MINIO_ROOT_PASSWORD: scout-secret
+      MC_HOST_local: http://scout:scout-secret@localhost:9000
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - scout_miniodata:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:latest
+    container_name: scout-minio-init
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mc alias set local http://minio:9000 scout scout-secret &&
+        mc mb --ignore-existing local/scout-raw &&
+        mc mb --ignore-existing local/mlflow-artifacts
+    depends_on:
+      minio:
+        condition: service_healthy
+    restart: "no"
+
+  mlflow-db-init:
+    image: postgres:16-alpine
+    container_name: scout-mlflow-db-init
+    environment:
+      PGPASSWORD: scout
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        psql -h postgres -U scout -d scout -tAc "SELECT 1 FROM pg_database WHERE datname = 'mlflow'" | grep -q 1 ||
+        createdb -h postgres -U scout mlflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  mlflow:
+    build: ./infra/mlflow
+    image: scout-mlflow:local
+    container_name: scout-mlflow
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --backend-store-uri
+      - postgresql+psycopg2://scout:scout@postgres:5432/mlflow
+      - --default-artifact-root
+      - s3://mlflow-artifacts/
+    environment:
+      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+      AWS_ACCESS_KEY_ID: scout
+      AWS_SECRET_ACCESS_KEY: scout-secret
+      AWS_DEFAULT_REGION: us-east-1
+    ports:
+      - "5000:5000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/health', timeout=2).status == 200 else 1)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      mlflow-db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.157.0
+    container_name: scout-otel
+    command: ["--config=/etc/otel/config.yaml"]
+    volumes:
+      - ./infra/otel-collector.yaml:/etc/otel/config.yaml:ro
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "8889:8889"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: scout-prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    volumes:
+      - ./infra/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - scout_promdata:/prometheus
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      otel-collector:
+        condition: service_started
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    container_name: scout-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: scout
+      GF_SECURITY_ADMIN_PASSWORD: scout-admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - scout_grafanadata:/var/lib/grafana
+    ports:
+      - "3001:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+    image: scout-api:local
+    container_name: scout-api
+    environment:
+      # Least-privilege split (FAZ 020, RISK-018): scout_app cannot ALTER/
+      # DISABLE TRIGGER on WORM tables. It is created by migration 0011, so
+      # migrations must be applied at least once before the API can reach the
+      # database: `uv run --directory backend alembic upgrade head` (see
+      # README Quickstart) — the same manual step already required today,
+      # just now also provisioning this role.
+      SC_DATABASE_URL: postgresql+asyncpg://scout_app:scout-app-dev-only@postgres:5432/scout
+      SC_MIGRATION_DATABASE_URL: postgresql+asyncpg://scout:scout@postgres:5432/scout
+      SC_REDIS_URL: redis://redis:6379/0
+      SC_OBJECT_STORE_ENDPOINT: http://minio:9000
+      SC_MODEL_REGISTRY_URI: http://mlflow:5000
+      SC_OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      SC_OTEL_ENABLED: "true"
+      # Dev-only placeholder, same convention as every other service below —
+      # never valid outside local development (see .env.example).
+      SC_JWT_SECRET: change-me-in-production-0123456789abcdef
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  scout_pgdata:
+  scout_redisdata:
+  scout_miniodata:
+  scout_promdata:
+  scout_grafanadata:

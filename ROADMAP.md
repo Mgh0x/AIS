@@ -1,0 +1,76 @@
+# ROADMAP — 100-Phase Delivery Plan
+
+Phase protocol is binding: INSPECT → RESEARCH → PLAN → IMPLEMENT → VALIDATE →
+SELF-REVIEW → REPORT (`docs/phases/PHASE-XXX.md`) → update memory → stop.
+A phase is done when its report exists **and** its acceptance criteria are
+independently verified. Audits (20/40/60/80/100) are mandatory checkpoints that
+block continuation on any critical/high finding.
+
+Legend: `[done] [in-progress] [blocked] [pending] [next]`
+
+## Foundation (01–20)
+| # | Phase | Status |
+|---|-------|--------|
+| 01 | Project Charter & Success Criteria | done |
+| 02 | Repository & Monorepo Foundation | **done** |
+| 03 | Engineering Constitution | **done** |
+| 04 | Architecture Decision Records | **done** |
+| 05 | Threat Model & Data Classification | **done** |
+| 06 | Developer Experience & Toolchain | **done** |
+| 07 | CI Quality Gates | **done** |
+| 08 | Local Infrastructure (PG, Redis, object storage, MLflow, observability) | **done** |
+| 09 | Configuration Management | **done** |
+| 10 | Observability Foundation | **done** |
+| 11 | Domain Map & Bounded Contexts | **done** |
+| 12 | Identity, Organizations & Tenancy | **done** |
+| 13 | Authentication & Session Security | **done** |
+| 14 | Authorization & RBAC/ABAC | **done** |
+| 15 | Audit Logging | **done** — `features/audit`: append-only, per-tenant SHA-256 chain, `verify_chain`, admin-only read API (REQ-SEC-002) |
+| 16 | Database Conventions | **done** — async Alembic chain with reviewed migrations, WORM triggers, named checks and drift gate |
+| 17 | Football Reference Data | **done** — countries, federations, positions, venues, seasons, stages, provider IDs; migration `0003`/`2907e740f4ad`; reference ORM models + repos + seed |
+| 18 | Player Identity Resolution | **done with remediation** — aliases, namespace mappings, memberships, field confidence and review-only duplicate matching; dependent repoint and cycle guards added in FAZ 020 |
+| 19 | Data Provenance & Licensing | **done with remediation** — ledger, purpose-aware compliance, platform-admin governance routes and raw manifest contract; legal/provider adapter validation remains blocked |
+| 20 | Foundation Audit I | **blocked / remediation in progress** — independent audit found critical tenant and licensing issues; Phase 21 cannot begin until P0 backlog is independently revalidated |
+
+## Data & metrics (21–40)
+21 Open Data Research & Ingestion Contract · 22 StatsBomb Open Data Adapter ·
+23 Raw Data Lake Layout · 24 Canonical Event Schema · 25 Coordinate & Time
+Normalization · 26 Lineups, Minutes & Availability · 27 Possession Reconstruction ·
+28 Data Quality Framework · 29 Ingestion Orchestration · 30 Dataset Versioning ·
+31 Event Query APIs · 32 Data Explorer UI · 33 Pitch Visualization Components ·
+34 xG Baseline · 35 xA & Shot Creation · 36 xT Baseline · 37 VAEP/SPADL Integration ·
+38 Unified Action Value Interface · 39 Contextual Normalization · **40 Data & Metrics Audit II**.
+
+## Player & intelligence (41–60)
+41 Feature Store Contract · 42 Player Rolling Windows · 43 Opponent Strength Model ·
+44 Competition Strength Framework · 45 Game-State Context · 46 Role Taxonomy v1 ·
+47 Role Classification Baseline · 48 Player DNA v1 · 49 Player Similarity v1 ·
+50 Team DNA v1 · 51 Role Requirement Templates · 52 Tactical Compatibility v1 ·
+53 Squad Complementarity v1 · 54 Shortlisting Engine v1 · 55 Explainability Layer v1 ·
+56 Player Profile Product · 57 Player Comparison Product · 58 Team & Role Workspace ·
+59 Shortlist Workspace · **60 Recruitment MVP Audit III**.
+
+## Transfer intelligence (61–80)
+61 Scout Observation Schema · 62 Scout Workflow Product · 63 Human Evidence
+Aggregation · 64 Recruitment Case Management · 65 Decision Memo Generator ·
+66 Report & PDF System · 67 Historical Transfer Dataset · 68 Transfer Outcome
+Definitions · 69 League Translation Baseline · 70 Future Projection Baseline ·
+71 Availability & Injury Boundary · 72 Transfer Risk Card v1 · 73 Market Value
+Research Contract · 74 Fair Value Baseline · 75 Hidden Gem Engine v1 ·
+76 Budget & Portfolio Optimization · 77 Scenario Projection v1 ·
+78 Backtesting Framework · 79 Probability Calibration · **80 Recruitment Intelligence Audit IV**.
+
+## ML platform & delivery (81–100)
+81 MLflow Tracking Foundation · 82 Model Registry & Promotion · 83 Training
+Pipeline Architecture · 84 Temporal Validation Standards · 85 Model & Dataset
+Cards · 86 Feature Importance & Explanations · 87 Uncertainty & Abstention Engine ·
+88 Model Monitoring · 89 Champion–Challenger Workflow · 90 Inference Service ·
+91 Job Processing Platform · 92 Search Infrastructure · 93 Natural Language Query
+Layer · 94 LLM Grounded Reporting · 95 Frontend Design System · 96 Performance
+Engineering · 97 Security Hardening · 98 Privacy, Retention & Export ·
+99 Backup & Disaster Recovery · **100 Platform Audit V**.
+
+### Gate rule
+At each checkpoint audit, if any critical/high finding remains open, the next
+phase is **blocked**. Current gate: FAZ 020 remediation in progress; Phase 21
+is blocked by the independent audit P0 backlog.
