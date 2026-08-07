@@ -103,8 +103,12 @@ jobs:
           make migrate
           make migration-check
 
-      - name: Test suite
-        run: make test
+      - name: Test suite + coverage floor
+        # `make coverage` runs the same suite as `make test` and additionally
+        # enforces the branch-coverage floor from pyproject.toml, so coverage
+        # cannot silently erode. Previously pytest-cov was a declared
+        # dependency that nothing ever invoked.
+        run: make coverage
 
       - name: Build distributions
         working-directory: backend

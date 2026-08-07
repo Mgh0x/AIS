@@ -24,7 +24,9 @@ async def _probe_db(session_factory: SessionFactory) -> dict[str, Any]:
             async with session_factory.session() as session:
                 await session.execute(text("SELECT 1"))
         return {"status": "ok"}
-    except Exception as exc:  # noqa: BLE001 - probe reports any failure
+    # Broad on purpose: a readiness probe reports any failure as degraded and
+    # must never itself raise.
+    except Exception as exc:
         return {"status": "error", "detail": type(exc).__name__}
 
 
@@ -36,7 +38,7 @@ async def _probe_redis(settings: Settings) -> dict[str, Any]:
         async with asyncio.timeout(2.0):
             await client.ping()
         return {"status": "ok"}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {"status": "error", "detail": type(exc).__name__}
     finally:
         await client.aclose()
@@ -47,7 +49,7 @@ async def _probe_model(settings: Settings, root: Any) -> dict[str, Any]:
         async with asyncio.timeout(2.0):
             await root.model()
         return {"status": "ok"}
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return {"status": "error", "detail": type(exc).__name__}
 
 

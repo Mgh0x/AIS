@@ -25,9 +25,9 @@ __all__ = [
     "License",
     "LicenseFamily",
     "LineageLink",
-    "RawManifest",
     "Provider",
     "ProviderKind",
+    "RawManifest",
     "VerificationStatus",
     "build_compliance_profile",
 ]

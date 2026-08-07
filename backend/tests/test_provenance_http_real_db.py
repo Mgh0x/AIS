@@ -195,7 +195,7 @@ def test_create_and_list_license_provider_dataset(client) -> None:
 
 
 def test_non_platform_admin_is_forbidden(client) -> None:
-    tc, settings = client
+    tc, _settings = client
     resp = tc.post(
         "/v1/auth/login", json={"email": _ANALYST_EMAIL, "password": _ANALYST_PASSWORD}
     )

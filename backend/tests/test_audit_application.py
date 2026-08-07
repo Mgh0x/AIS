@@ -101,7 +101,7 @@ def service() -> tuple[AuditService, FakeAuditRepository]:
 
 
 async def test_record_requires_full_fact(service: tuple[AuditService, FakeAuditRepository]) -> None:
-    svc, repo = service
+    svc, _repo = service
     with pytest.raises(TypeError):
         await svc.record(tenant_id=_TENANT)  # type: ignore[call-arg]
 

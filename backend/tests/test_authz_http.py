@@ -85,10 +85,10 @@ class FakeDecisionService:
 class _FakeRoot:
     async def service(
         self, session: object, model_version: str | None = None
-    ) -> FakeDecisionService:  # noqa: ARG002
+    ) -> FakeDecisionService:
         return FakeDecisionService()
 
-    def audit(self, session: object) -> FakeAuditService:  # noqa: ARG002
+    def audit(self, session: object) -> FakeAuditService:
         return FakeAuditService()
 
 

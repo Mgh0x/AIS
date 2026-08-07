@@ -1,4 +1,4 @@
-.PHONY: up down infra-ps infra-logs migrate make-migration migration-check migration-history test lint format api worker seed-sample constitution
+.PHONY: up down infra-ps infra-logs migrate make-migration migration-check migration-history test coverage lint format api worker seed-sample constitution
 
 up:
 	docker compose up -d --wait --wait-timeout 300
@@ -26,6 +26,12 @@ migration-history:
 
 test:
 	cd backend && uv run pytest
+
+# Same suite as `test`, plus branch coverage measured against the fail_under
+# floor in pyproject.toml. CI runs this one; `test` stays bare for fast local
+# iteration.
+coverage:
+	cd backend && uv run pytest --cov --cov-report=term
 
 lint:
 	cd backend && uv run ruff check src tests scripts migrations

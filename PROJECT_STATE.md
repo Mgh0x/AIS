@@ -62,10 +62,13 @@
 
 ## Constitution gates (FAZ 003–020 remediation)
 `make constitution` = `constitution_check.py` (R1–R7, machine-checkable) +
-`ruff check` (clean) + `mypy --strict` (clean: **61 files**).
+`ruff check` (clean) + `mypy --strict` (clean: **72 files** — 62 before the
+FAZ 020.1 repositories split; see ADR-023).
 Tests via `make test` (`uv run pytest`, **264 passed** with
 `SC_TEST_DATABASE_URL` set; DB-gated tests are no longer intentionally skipped
-in the PostgreSQL validation run).
+in the PostgreSQL validation run). `make coverage` runs the same suite with
+branch coverage against the `fail_under` floor (82%; real figure **83.27%**)
+— this is what CI runs, so coverage cannot silently erode.
 R5 (magic numbers) is warn-only; debt tracked RISK-015.
 R7 (FAZ 009): `.env.example` SC_ keys must map to Settings fields (FAIL) and
 every field must be documented there (WARN) — AST-based, verified both ways.

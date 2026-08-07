@@ -15,7 +15,7 @@ import json
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 
 from scout.shared import AuditEventId, TenantId
 
@@ -109,7 +109,10 @@ def verify_chain(events: Sequence[AuditEvent]) -> bool:
             stamped.append(e)
     ordered = sorted(
         stamped,
-        key=lambda e: (e.created_at or datetime.min, e.id.value),
+        # `stamped` already excludes created_at is None, so the fallback is
+        # unreachable — but keep it timezone-aware so that if it ever does
+        # become reachable it sorts instead of raising on naive/aware compare.
+        key=lambda e: (e.created_at or datetime.min.replace(tzinfo=UTC), e.id.value),
     )
     prev: str | None = None
     for event in ordered:

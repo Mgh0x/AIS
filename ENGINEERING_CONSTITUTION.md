@@ -41,7 +41,14 @@
   Context / Decision / Consequences sections, listed in `DECISIONS/README.md`
   index. Accepted ADRs are immutable; changes are new superseding ADRs.
   Violation = gate failure.
-- **Lint**: `ruff check` clean (E,F,I,UP,B,SIM,C4).
+- **Lint**: `ruff check` clean. Baseline E,F,I,UP,B,SIM,C4 plus, since FAZ 020.1:
+  S (security — a local gate, not only CodeQL in CI), DTZ (naive datetimes,
+  binding under ADR-022), A (builtin shadowing), ERA (commented-out code),
+  RUF, ASYNC, LOG/G, N, RET, PIE/INT/T20, TRY. Every `ignore` and
+  `per-file-ignores` entry in `pyproject.toml` carries its justification inline.
+- **Coverage**: branch coverage enforced in CI via `make coverage` against the
+  `fail_under` floor in `pyproject.toml` (82%, real figure 83.27% at FAZ 020.1).
+  The floor exists to stop erosion, not as a target to game.
 - **Types**: `mypy --strict` clean (32 modules, no issues at FAZ 003).
 - **Adopted (soft rules)**: Clean Architecture, DDD, repository pattern,
   dependency injection, SOLID, DRY, KISS. Module organization is not

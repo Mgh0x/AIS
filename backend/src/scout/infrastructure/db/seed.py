@@ -784,7 +784,7 @@ async def seed(session: AsyncSession) -> None:
     )
 
     # --- FAZ 019 licensing ledger: licenses, providers, datasets ---
-    _SEAL = datetime(2026, 8, 6, tzinfo=UTC)
+    _seal = datetime(2026, 8, 6, tzinfo=UTC)
     _license_rows = [
         _license(
             "cc0-1.0",
@@ -978,7 +978,7 @@ async def seed(session: AsyncSession) -> None:
                 canonical_url=url,
                 verification=verification,
                 contact_email=contact,
-                verified_at=_SEAL if verification == "verified" else None,
+                verified_at=_seal if verification == "verified" else None,
                 notes=notes,
                 source="seed",
                 version="1",
@@ -1000,7 +1000,7 @@ async def seed(session: AsyncSession) -> None:
             permitted_uses={"research": True, "product_derived_metrics": True},
             export_restrictions={"redistribution": "share_alike_required"},
             status="verified",
-            verified_at=_SEAL,
+            verified_at=_seal,
             verification_ref="R2026-015 (2026-08-06): official user agreement LICENSE.pdf; "
             "FAZ 022 adapter gate re-verifies exact commercial/export terms",
             notes="First dataset exercised end-to-end by the open-data adapter (FAZ 022).",

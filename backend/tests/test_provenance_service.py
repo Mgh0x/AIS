@@ -269,7 +269,7 @@ class TestRegisterProvider:
 
 class TestRegisterDataset:
     async def test_register_dataset(self, seeded):
-        lic, provider, dataset = seeded
+        _lic, _provider, dataset = seeded
         assert dataset.name == "test-dataset"
         assert dataset.status == DatasetStatus.DRAFT
 
@@ -378,7 +378,7 @@ class TestVerifyDataset:
 
 class TestCompliance:
     async def test_compliance_returns_profile(self, seeded):
-        lic, provider, dataset = seeded
+        _lic, _provider, _dataset = seeded
         service = ProvenanceService(FakeProvenanceRepo())
         # Re-register with verified provider
         lt = await service.register_license(
@@ -446,7 +446,7 @@ class TestCompliance:
 
 class TestLineage:
     async def test_link_lineage(self, seeded):
-        _lic, _provider, dataset = seeded
+        _lic, _provider, _dataset = seeded
         service = ProvenanceService(FakeProvenanceRepo())
         # Re-create with same data
         lt = await service.register_license(
@@ -485,7 +485,7 @@ class TestLineage:
         assert link.created_by == "ingest-svc"
 
     async def test_duplicate_lineage_conflict(self, seeded):
-        _lic, _provider, dataset = seeded
+        _lic, _provider, _dataset = seeded
         service = ProvenanceService(FakeProvenanceRepo())
         lt = await service.register_license(
             code="cc0-1.0",

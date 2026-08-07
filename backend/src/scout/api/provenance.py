@@ -264,7 +264,7 @@ async def create_license(
 ) -> LicenseResponse:
     service = root.provenance(session)
     try:
-        license = await service.register_license(
+        license_obj = await service.register_license(
             code=body.code,
             name=body.name,
             family=LicenseFamily(body.family),
@@ -287,10 +287,10 @@ async def create_license(
         actor=user.subject,
         action=_ACTION_CREATE.format("license"),
         entity_type="license",
-        entity_id=license.id.value,
-        after={"code": license.code, "family": license.family.value},
+        entity_id=license_obj.id.value,
+        after={"code": license_obj.code, "family": license_obj.family.value},
     )
-    return _to_license_response(license)
+    return _to_license_response(license_obj)
 
 
 @router.post("/providers", response_model=ProviderResponse, status_code=status.HTTP_201_CREATED)

@@ -77,7 +77,7 @@ def _migration_dsn() -> str:
     return url.replace("postgresql+asyncpg://", "postgresql://")
 
 
-async def reset_schema(session: AsyncSession) -> None:  # noqa: ARG001
+async def reset_schema(session: AsyncSession) -> None:
     """Drop and rebuild the schema through the deployed migration chain.
 
     Gives each DB-gated fixture an identical, empty slate regardless of what

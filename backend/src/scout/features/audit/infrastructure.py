@@ -142,7 +142,9 @@ class SQLAlchemyAuditRepository(AuditRepository):
         return str(row) if row is not None else None
 
     async def _max_created_at(self, tenant_id: TenantId) -> datetime | None:
-        value = await self._s.scalar(
+        # Annotated rather than bare, so the Any that `scalar()` returns is
+        # narrowed here instead of leaking out through the return type.
+        value: datetime | None = await self._s.scalar(
             select(func.max(AuditEventORM.created_at)).where(
                 AuditEventORM.tenant_id == str(tenant_id.value)
             )

@@ -85,7 +85,7 @@ class _FakeRoot:
             _event(_TENANT_B, "analyst-9", 3),
         ]
 
-    def audit(self, session: object) -> FakeAuditRepository:  # noqa: ARG002
+    def audit(self, session: object) -> FakeAuditRepository:
         return FakeAuditRepository(self.events)
 
 

@@ -20,11 +20,16 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-# import side effects: register every ORM model on the shared metadata
-import scout.common.db  # noqa: F401  (Base + mixins)
-import scout.features.audit.infrastructure  # noqa: F401
-import scout.features.auth.infrastructure  # noqa: F401
-import scout.features.tenants.infrastructure  # noqa: F401
+# SIDE-EFFECT IMPORTS — do not remove, and do not "clean up" as unused.
+# Importing each module registers its ORM tables on the shared Base.metadata
+# that `target_metadata` points at below. Drop one and autogenerate silently
+# stops seeing those tables, which surfaces as a bogus "drop table" revision
+# rather than as an error. `alembic check` in CI is the backstop.
+# (scout.common.db supplies Base + the shared mixins.)
+import scout.common.db
+import scout.features.audit.infrastructure
+import scout.features.auth.infrastructure
+import scout.features.tenants.infrastructure
 import scout.infrastructure.db.models  # noqa: F401
 from scout.common.config import get_settings
 from scout.common.db import Base

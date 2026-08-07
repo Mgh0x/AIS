@@ -5,6 +5,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import ClassVar
 
 
 class Id:
@@ -127,7 +128,7 @@ class MetricKey:
 
     __slots__ = ("key",)
 
-    _REGISTRY: set[str] = set()
+    _REGISTRY: ClassVar[set[str]] = set()
 
     def __init__(self, key: str) -> None:
         if not key:
@@ -153,7 +154,7 @@ class MetricKey:
         return hash(self.key)
 
 
-class StrEnum_(StrEnum):
+class StrEnum_(StrEnum):  # noqa: N801 — trailing _ avoids shadowing enum.StrEnum
     """Base for str enums with a stable canonical value."""
 
 

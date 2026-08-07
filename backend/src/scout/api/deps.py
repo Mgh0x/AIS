@@ -201,7 +201,7 @@ def require_role(role: str) -> Any:
     return require_any_role(role)
 
 
-# ---------------------------------------------------------------- tenancy (BC-1)
+# --------------------------------------------------------------- tenancy BC-1
 
 
 async def get_tenant_context(

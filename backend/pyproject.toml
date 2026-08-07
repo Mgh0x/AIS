@@ -58,7 +58,45 @@ src = ["src", "tests"]
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "C4",  # baseline (FAZ 003)
+    "S",      # flake8-bandit — security; the threat model demands a local gate,
+              # not only CodeQL in CI
+    "DTZ",    # naive datetimes — ADR-022 makes temporal correctness binding
+    "A",      # builtin shadowing (caught a real latent bug in api/provenance.py)
+    "ERA",    # commented-out code
+    "RUF",    # ruff-specific, incl. unused-noqa and ClassVar correctness
+    "ASYNC",  # blocking calls inside async functions
+    "LOG", "G",  # logging hygiene
+    "N",      # naming conventions
+    "RET",    # return-path hygiene
+    "PIE", "INT", "T20",
+    "TRY",    # exception hygiene
+]
+ignore = [
+    # Requires a bespoke exception class per message; this codebase deliberately
+    # raises domain errors with explanatory messages. 121 violations, no defects.
+    "TRY003",
+    # try/return-ok + except/return-error is the clearest form for the health
+    # probes; hoisting the success return into `else` gains nothing.
+    "TRY300",
+    # En dashes and × in prose docstrings are deliberate typography. The
+    # homoglyph risk this rule guards against applies to identifiers, not prose.
+    "RUF002",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert (that is the point), use throwaway credentials in fixtures, and
+# shell out to alembic to prove the migration chain end-to-end.
+# ASYNC221/240: the conftest fixture shells out to alembic and touches the
+# filesystem to build the real schema — blocking is correct in test setup.
+"tests/**" = ["S101", "S105", "S106", "S603", "S607", "ASYNC221", "ASYNC240"]
+# Migrations build DDL (CREATE TRIGGER / GRANT) from module-level constants;
+# there is no user input in the path.
+"migrations/**" = ["S608"]
+# Seeding and the constitution checker report progress on stdout by design.
+"scripts/**" = ["T201"]
+"src/scout/infrastructure/db/seed.py" = ["T201"]
 
 [tool.ruff.format]
 quote-style = "double"
@@ -74,3 +112,19 @@ files = ["src"]
 
 [tool.coverage.run]
 source = ["scout"]
+branch = true
+
+[tool.coverage.report]
+# Floor, not a target. Measured 83.27% with branch coverage on at FAZ 020.1
+# (line-only coverage reads 86% — branch is the stricter and more honest
+# number, which is why it is enabled above). Set just below the real figure so
+# an unrelated change cannot silently erode coverage, without turning every
+# refactor into a threshold negotiation. Raise it when the real number rises.
+fail_under = 82
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+    "\\.\\.\\.$",
+]
