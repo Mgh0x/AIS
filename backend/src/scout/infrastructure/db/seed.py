@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
-from datetime import UTC
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +30,12 @@ from scout.infrastructure.db import models
 from scout.infrastructure.db.session import SessionFactory
 
 _UUID_NS = uuid.UUID("6f9619ff-8b86-d011-b42d-00c04fc964ff")
+
+# Fixed verification timestamp for the seeded governance ledger. Module-level
+# so the licence, provider and dataset steps all stamp the same instant —
+# it used to be a local in the middle of one long function, which is exactly
+# the kind of hidden cross-section coupling that made the function hard to split.
+_SEAL = datetime(2026, 8, 6, tzinfo=UTC)
 
 
 def _det(seed: str) -> uuid.UUID:
@@ -353,9 +359,10 @@ async def _seed_reference(session: AsyncSession) -> None:
     await session.flush()
 
 
-async def seed(session: AsyncSession) -> None:
-    if await session.scalar(select(models.ModelRegistryRow.id).limit(1)) is not None:
-        return
+
+
+async def _seed_tenant(session: AsyncSession) -> None:
+    """The default tenant. Everything tenant-scoped below depends on this row."""
     session.add(
         TenantORM(
             id=TENANT_DEFAULT,
@@ -365,7 +372,10 @@ async def seed(session: AsyncSession) -> None:
         )
     )
     await session.flush()
-    await _seed_reference(session)
+
+
+async def _seed_competitions(session: AsyncSession) -> None:
+    """Competitions. Depends on federations from `_seed_reference`."""
     # --- competitions ---
     session.add_all(
         [
@@ -449,6 +459,14 @@ async def seed(session: AsyncSession) -> None:
         ]
     )
     await session.flush()
+
+
+async def _seed_competition_provider_ids(session: AsyncSession) -> None:
+    """Provider ids for competitions.
+
+    Must run AFTER the competitions exist: migration 0012 validates
+    `entity_id` against the real table for its `entity_type` (RISK-025).
+    """
     # --- provider ids for competitions (verified from StatsBomb open-data
     # competitions.json) — must come after competitions are flushed above:
     # provider_ids.entity_id is now referentially validated (migration 0012,
@@ -478,6 +496,10 @@ async def seed(session: AsyncSession) -> None:
         ]
     )
     await session.flush()
+
+
+async def _seed_seasons(session: AsyncSession) -> None:
+    """Seasons. Depends on competitions."""
     # --- seasons (competition structure) ---
     season_rows = [
         models.SeasonRow(
@@ -500,6 +522,10 @@ async def seed(session: AsyncSession) -> None:
     ]
     session.add_all(season_rows)
     await session.flush()
+
+
+async def _seed_stages(session: AsyncSession) -> None:
+    """Stages. Depends on seasons."""
     # --- stages ---
     session.add_all(
         [
@@ -566,6 +592,10 @@ async def seed(session: AsyncSession) -> None:
         ]
     )
     await session.flush()
+
+
+async def _seed_league_strengths(session: AsyncSession) -> None:
+    """League strength indices. Depends on competitions."""
     session.add_all(
         [
             models.LeagueStrengthRow(
@@ -589,6 +619,14 @@ async def seed(session: AsyncSession) -> None:
         ]
     )
     await session.flush()
+
+
+async def _seed_clubs(session: AsyncSession) -> None:
+    """Clubs.
+
+    Depends on competitions, venues and countries. Migration 0014 requires
+    `country` to match `country_id`'s `countries.name` (RISK-032).
+    """
     session.add(
         models.ClubRow(
             id=CLUB_ACADEMY,
@@ -607,8 +645,9 @@ async def seed(session: AsyncSession) -> None:
     )
     await session.flush()
 
-    from datetime import datetime
 
+async def _seed_players(session: AsyncSession) -> None:
+    """Players. Depends on clubs."""
     def _player(pid: uuid.UUID, name: str, position: str, value: int) -> models.PlayerRow:
         return models.PlayerRow(
             id=pid,
@@ -632,6 +671,9 @@ async def seed(session: AsyncSession) -> None:
     )
     await session.flush()
 
+
+async def _seed_roles(session: AsyncSession) -> None:
+    """Role definitions."""
     # --- role ---
     session.add(
         models.RoleRow(
@@ -646,6 +688,10 @@ async def seed(session: AsyncSession) -> None:
         )
     )
     await session.flush()
+
+
+async def _seed_role_requirements(session: AsyncSession) -> None:
+    """Role requirements. Depends on roles and on registered metric keys."""
     reqs = [
         (
             "expected_threat_p90",
@@ -699,6 +745,12 @@ async def seed(session: AsyncSession) -> None:
         )
     await session.flush()
 
+
+async def _seed_metrics(session: AsyncSession) -> None:
+    """Metric definitions, percentile anchors and contextual metrics.
+
+    Depends on players, competitions and seasons.
+    """
     # --- metric definitions + anchors ---
     for defn in DEFAULT_METRIC_DEFINITIONS.values():
         session.add(
@@ -757,6 +809,12 @@ async def seed(session: AsyncSession) -> None:
                 )
     await session.flush()
 
+
+async def _seed_model_registry(session: AsyncSession) -> None:
+    """The active calibrated-GLM registry record.
+
+    `PipelineRoot.service()` fails closed without it (RISK-021).
+    """
     # --- model registry (active GLM) ---
     session.add(
         models.ModelRegistryRow(
@@ -783,8 +841,10 @@ async def seed(session: AsyncSession) -> None:
         )
     )
 
+
+async def _seed_licenses(session: AsyncSession) -> None:
+    """Licence ledger (FAZ 019)."""
     # --- FAZ 019 licensing ledger: licenses, providers, datasets ---
-    _seal = datetime(2026, 8, 6, tzinfo=UTC)
     _license_rows = [
         _license(
             "cc0-1.0",
@@ -917,6 +977,9 @@ async def seed(session: AsyncSession) -> None:
 
     await session.flush()
 
+
+async def _seed_providers(session: AsyncSession) -> None:
+    """Data providers. Depends on licences."""
     _providers = [
         (
             "statsbomb",
@@ -978,7 +1041,7 @@ async def seed(session: AsyncSession) -> None:
                 canonical_url=url,
                 verification=verification,
                 contact_email=contact,
-                verified_at=_seal if verification == "verified" else None,
+                verified_at=_SEAL if verification == "verified" else None,
                 notes=notes,
                 source="seed",
                 version="1",
@@ -988,6 +1051,9 @@ async def seed(session: AsyncSession) -> None:
     )
     await session.flush()
 
+
+async def _seed_datasets(session: AsyncSession) -> None:
+    """Datasets. Depends on providers and licences."""
     session.add(
         models.DatasetRow(
             id=_det("dataset:statsbomb-open-data"),
@@ -1000,7 +1066,7 @@ async def seed(session: AsyncSession) -> None:
             permitted_uses={"research": True, "product_derived_metrics": True},
             export_restrictions={"redistribution": "share_alike_required"},
             status="verified",
-            verified_at=_seal,
+            verified_at=_SEAL,
             verification_ref="R2026-015 (2026-08-06): official user agreement LICENSE.pdf; "
             "FAZ 022 adapter gate re-verifies exact commercial/export terms",
             notes="First dataset exercised end-to-end by the open-data adapter (FAZ 022).",
@@ -1010,6 +1076,9 @@ async def seed(session: AsyncSession) -> None:
     )
     await session.flush()
 
+
+async def _seed_users(session: AsyncSession) -> None:
+    """Dev admin user, its roles and its tenant membership. Depends on the tenant."""
     # --- users (RBAC) ---
     # Real Argon2id hash (FAZ 013) of a DEV-ONLY password. Provisioning of real
     # users/hashes is an ops concern (FAZ 097); this only unblocks dev login.
@@ -1046,6 +1115,37 @@ async def seed(session: AsyncSession) -> None:
         )
     )
 
+
+async def seed(session: AsyncSession) -> None:
+    """Seed deterministic development data.
+
+    Idempotent: returns immediately if the registry record already exists.
+
+    The call order below is the FK dependency order and is load-bearing —
+    each step's docstring states what it depends on. Reordering these calls
+    is how RISK-025 happened (provider ids inserted before their
+    competitions), so add new steps at the position their dependencies
+    allow, not at the end.
+    """
+    if await session.scalar(select(models.ModelRegistryRow.id).limit(1)) is not None:
+        return
+    await _seed_tenant(session)
+    await _seed_reference(session)
+    await _seed_competitions(session)
+    await _seed_competition_provider_ids(session)
+    await _seed_seasons(session)
+    await _seed_stages(session)
+    await _seed_league_strengths(session)
+    await _seed_clubs(session)
+    await _seed_players(session)
+    await _seed_roles(session)
+    await _seed_role_requirements(session)
+    await _seed_metrics(session)
+    await _seed_model_registry(session)
+    await _seed_licenses(session)
+    await _seed_providers(session)
+    await _seed_datasets(session)
+    await _seed_users(session)
 
 async def main() -> None:
     settings = _load_settings()
