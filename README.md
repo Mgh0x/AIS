@@ -59,7 +59,9 @@ uv run --directory backend pytest
 The `make` targets remain available on Unix/CI hosts. On Windows, use the uv
 commands above because GNU make is not part of the project prerequisites.
 
-Migrations live in `backend/migrations/` (Alembic, async; current head `0007`). During development:
+Migrations live in `backend/migrations/` (Alembic, async; current head `0014`,
+verified 2026-08-07 via `alembic heads`/`alembic history` — see
+`docs/audits/PHASE-020-1-FINAL-GATE.md`). During development:
 `make migrate` applies pending revisions; `make make-migration name="..."`
 generates an autogenerate revision (always review it); `make migration-check`
 runs `alembic check` (drift between models and schema).

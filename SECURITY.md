@@ -4,8 +4,30 @@
 > Data grading + handling rules: `DATA_CLASSIFICATION.md`. FAZ 020 hardened
 > authorization; **FAZ 015 shipped the audit trail (REQ-SEC-002)**; **FAZ 016
 > added the Alembic migration layer + store-level audit WORM (DB triggers)**;
-> FAZ 020 moves rate limiting to Redis; FAZ 097 runs OWASP-aligned hardening
-> + scanning.
+> FAZ 097 runs OWASP-aligned hardening + scanning.
+>
+> **Rate limiting (corrected 2026-08-07, Phase 20.1 — this line previously,
+> incorrectly, said "FAZ 020 moves rate limiting to Redis"; it does not)**:
+> `api/deps.py::RateLimiter` is an **in-memory, single-process token bucket**
+> keyed on `request.client.host`. It does **not** read `X-Forwarded-For` or
+> any other proxy header — behind a load balancer or reverse proxy, every
+> request would appear to originate from the proxy's IP, collapsing every
+> caller into one shared bucket (or, if the proxy IP itself is trusted
+> without validation, trivially spoofable via a forged header once one *is*
+> read). It is **not distributed**: with more than one API process/replica,
+> each process enforces its own independent limit — an attacker spread
+> across N processes gets N× the intended budget. The `_hits` dict never
+> evicts keys, only trims each key's own deque — a long-lived process seeing
+> many distinct source IPs accumulates unbounded dict entries (a slow memory
+> growth path, not an immediate DoS but a real one under sustained diverse
+> traffic). **This is a real, current limitation, not merely a documentation
+> gap**: it is adequate for a single-instance dev/demo deployment and
+> nothing beyond that. **Production replacement gate (tracked RISK-016,
+> required before any multi-instance or internet-facing deployment)**: a
+> Redis-backed distributed limiter, explicit `X-Forwarded-For`/`Forwarded`
+> parsing with a configured trusted-proxy allowlist (never trust an
+> unvalidated client-supplied header), and key eviction/TTL to bound memory.
+> None of this exists yet.
 
 ## Current posture (as shipped in foundation)
 - **Auth (FAZ 013/020)**: `POST /v1/auth/login` issues JWTs via `TokenService` —

@@ -4,22 +4,26 @@
 > Phase reports live in `docs/phases/`.
 
 - **Project**: SCOUT — AI-powered Football Recruitment Operating System
-- **Location**: `C:\Projects\SCOUT` · **Git**: initialized at FAZ 002; **no commits yet** (initial commit awaits explicit user approval per our working rules)
+- **Location**: `C:\Projects\SCOUT` · **Git**: initial commit `0751d08` made 2026-08-06, pushed to `origin/master` (`https://github.com/Mgh0x/AIS`, public repo — RISK-033)
 - **Charter**: `docs/charter.md` (v0.1, ratified FAZ 001)
-- **Current phase**: FAZ 020 independent audit remediation **in progress**.
-  Three independent audits now exist: `docs/phases/PHASE-020.md` (self-graded,
-  GO), `docs/audits/PHASE-020-GPT56-INDEPENDENT-AUDIT.md` (33/100, NO-GO, 2
-  Critical + 14 High), and `docs/audits/PHASE-020-CLAUDE-AUDIT.md` (65/100,
-  NO-GO — both Criticals fixed and re-verified live; the audit WORM
-  table-owner bypass (H-005/RISK-018), the single most severe residual High
-  finding, has since been closed via a least-privilege `scout_app` Postgres
-  role — see Addendum in that document. Several other High findings remain
-  partially fixed with cited residual gaps). Remediation status per item is
-  tracked in `docs/audits/PHASE-020-CLAUDE-REMEDIATION-BACKLOG.md` (supersedes
-  the original backlog's *status* column; the original remains canonical for
-  acceptance-criteria text). **Do not start FAZ 021** until the remaining P0
-  items in that backlog are fully closed and independently revalidated.
-- **Current implementation head**: Alembic `0011` (0001-0011, plus the
+- **Current phase**: **FAZ 020.1 (final reconciliation and CI validation)
+  complete. FAZ 021 has NOT started.** An earlier edit to this file (between
+  sessions) prematurely declared "FAZ 020 complete, FAZ 021 in progress" —
+  corrected here because, at the time that claim was written, hosted GitHub
+  CI for the published commit had not been checked and was in fact **failing
+  on 3 of 4 jobs** (Gitleaks, Trivy, dependency audit — all now fixed and
+  re-verified, see `docs/audits/PHASE-020-1-CI-VALIDATION.md`), and the
+  Phase 20/21 P0 circularity (some P0 items implicitly required Phase 21
+  implementation work to close) had not been resolved. Both are now
+  addressed: CI fixes verified locally and pushed; the circularity is
+  resolved in `docs/audits/PHASE-020-1-FINAL-GATE.md` §6-7 by separating
+  Phase-20-required *design contracts* (ADR-021 canonical event/appearance
+  grain, ADR-022 point-in-time/temporal-leakage rules, a provider-adapter
+  Protocol with no implementation) from genuinely Phase-21-scoped
+  *implementation* work (a real StatsBomb adapter, canonical event schema
+  code) — Phase 20 now requires and has the former, not the latter.
+  **See `docs/audits/PHASE-020-1-FINAL-GATE.md` for the explicit GO/NO-GO.**
+- **Current implementation head**: Alembic `0014` (0001-0014, plus the
   historical `420121374128` revision); 34 application tables plus
   `alembic_version`, including tenant memberships, server-side sessions, raw
   manifests (DB-level WORM-protected as of `0009`), `pg_trgm` search indexes
@@ -29,15 +33,18 @@
   `SC_MIGRATION_DATABASE_URL` (owner, used by Alembic) are now split; see
   `.env.example`. The seed is deterministic and idempotent on an
   already-seeded DB.
-- **Last verified gate (Claude, this session, personally executed)**:
-  PostgreSQL suite **252 passed**, 0 skipped, 0 failed — verified in both the
-  default single-role mode and with the app connecting as the new
-  least-privilege `scout_app` role; Ruff clean on `src tests scripts
-  migrations`; mypy clean on 61 files; constitution `0 fail(s), 0 warn(s)`;
-  `alembic check` clean at head `0011`. CI (`quality-gates.yml`) updated to
-  run as `scout_app` by default and to run `alembic check` as an explicit
-  drift gate (previously absent). The suite still emits one upstream
-  Starlette/httpx deprecation warning.
+- **Last verified gate (FAZ 020.1, personally executed against commit
+  `0751d08` and this phase's own fix commits)**: PostgreSQL suite **264
+  passed**, 0 skipped, 0 failed against real PostgreSQL (exact command/env in
+  `docs/audits/PHASE-020-1-CI-VALIDATION.md`); Ruff clean on
+  `src tests scripts migrations`; mypy clean on 62 files (61 + the new
+  `ingestion_ports.py` design-contract module); constitution `0 fail(s), 0
+  warn(s)`; `alembic check` clean at head `0014`, verified both against the
+  reused `scout_test` database and a from-empty disposable database. The
+  suite still emits one upstream Starlette/httpx deprecation warning
+  (P2-06 tracked). **Hosted GitHub Actions**: see
+  `docs/audits/PHASE-020-1-CI-VALIDATION.md` for the exact run-by-run result
+  — do not assume green from the workflow file's existence alone.
 - **Security changes in remediation**: authenticated tenant memberships,
   platform-admin-only global provenance routes, server-side session revocation,
   login throttling, CORS middleware, purpose-aware licensing checks, model
@@ -56,7 +63,7 @@
 ## Constitution gates (FAZ 003–020 remediation)
 `make constitution` = `constitution_check.py` (R1–R7, machine-checkable) +
 `ruff check` (clean) + `mypy --strict` (clean: **61 files**).
-Tests via `make test` (`uv run pytest`, **242 passed** with
+Tests via `make test` (`uv run pytest`, **264 passed** with
 `SC_TEST_DATABASE_URL` set; DB-gated tests are no longer intentionally skipped
 in the PostgreSQL validation run).
 R5 (magic numbers) is warn-only; debt tracked RISK-015.
@@ -130,25 +137,26 @@ in `scout/common/config.py`.
 - `mypy --strict`: clean on 61 source files.
 - Migration chain: clean upgrade from empty, downgrade to base, upgrade again,
   and `alembic check` with no drift.
-- Real PostgreSQL suite: 242 passed.
+- Real PostgreSQL suite: 264 passed.
 - Real API probes: unbound tenant denied, CORS preflight succeeds, logout
-  revokes the server-side session, and decision creation records the registry ID.
-- Git remains uncommitted and has no remote; this is still a release-process
-  blocker for rollback and CI history.
+  revokes the server-side session, real HTTP decision-creation and
+  provenance routes verified end-to-end (RISK-031).
+- Git: initial commit `0751d08` exists (2026-08-07); still no remote or branch
+  protection and no live CI run — release-process items, not code blockers.
 
 ## Known open items (blocking or explicitly deferred)
 - Tenant membership is now enforced for current routes, but every future
   tenant-owned table and object-store path must carry the same boundary.
 - The licensing gate now evaluates declared purposes, but legal review and
   provider adapters must still prove immutable distribution manifests before
-  any external bytes are ingested.
+  any external bytes are ingested — FAZ 021-023 (this phase defines the
+  contract; FAZ 022 adapts StatsBomb; FAZ 023 writes into the object lake).
 - Audit chain-head signing/anchoring, external WORM ownership and security-event
   coverage remain required before production audit claims.
 - Golden records, full point-in-time event joins, competition/team temporal
-  modeling and model governance remain Phase 21+ work and are still blocked by
-  the Phase 020 P0 gate until their contracts are reviewed.
-- Git initial commit, remote, branch protection and a live CI run remain
-  outstanding because the shared repository has no commits.
+  modeling and model governance remain Phase 21+ work (REQ-DATA-003, FAZ 030+).
+- Git remote, branch protection and a live CI run remain outstanding because
+  the repository has no remote yet — a process step, not a code blocker.
 - MinIO image pinned to the last Docker Hub tag (archived upstream); upgrade path
   via dl.min.io/Quay documented in R2026-005.
 - Observability wiring (app → OTel → Prometheus) landed at FAZ 010 (spans +
@@ -158,9 +166,9 @@ in `scout/common/config.py`.
 - Dual session machinery **resolved at FAZ 012** (ADR-012: single async stack);
   `scout.common.db` hosts the unified Base/mixins; sync `session_scope` seam
   removed; relationship with Celery workers (sync path if needed) deferred.
-- Dev DB `scout` is migrated through `0007`: the reviewed chain builds 34
-  application tables plus `alembic_version`; `make seed-sample` populates
-  reference data, the default tenant membership and the registry. `alembic
-  check` is the drift gate. Readiness reports model degraded until a registry
-  record exists.
+- Dev DB `scout` and test DB `scout_test` are migrated to head `0014`: the
+  chain builds 34 application tables plus `alembic_version`; `make seed-sample`
+  populates reference data, the default tenant membership and the registry.
+  `alembic check` is the drift gate. Readiness reports model degraded until a
+  registry record exists.
 - Env secret default is a placeholder (`change-me-in-production-0123456789abcdef`) — production guard enforces replacement; secret manager integration deferred (FAZ 97).

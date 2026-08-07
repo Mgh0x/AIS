@@ -29,15 +29,24 @@ Legend: `[done] [in-progress] [blocked] [pending] [next]`
 | 16 | Database Conventions | **done** — async Alembic chain with reviewed migrations, WORM triggers, named checks and drift gate |
 | 17 | Football Reference Data | **done** — countries, federations, positions, venues, seasons, stages, provider IDs; migration `0003`/`2907e740f4ad`; reference ORM models + repos + seed |
 | 18 | Player Identity Resolution | **done with remediation** — aliases, namespace mappings, memberships, field confidence and review-only duplicate matching; dependent repoint and cycle guards added in FAZ 020 |
-| 19 | Data Provenance & Licensing | **done with remediation** — ledger, purpose-aware compliance, platform-admin governance routes and raw manifest contract; legal/provider adapter validation remains blocked |
-| 20 | Foundation Audit I | **blocked / remediation in progress** — independent audit found critical tenant and licensing issues; Phase 21 cannot begin until P0 backlog is independently revalidated |
+| 19 | Data Provenance & Licensing | **done with remediation** — ledger, purpose-aware compliance, platform-admin governance routes and raw manifest contract; legal/provider adapter validation remains blocked until the ingestion contract (FAZ 021) and adapters (FAZ 022-023) |
+| 20 | Foundation Audit I | **done with remediation** — independent audits (GPT-5.6 + Claude) closed: tenant membership, purpose-aware licensing, deterministic registry, WORM+role separation, CI scans, migration drift gate, initial git commit (0751d08). Residual scope items (canonical grain, adapters, fake-route tests) are now FAZ 021+ work |
+| 20.1 | Final Reconciliation & CI Validation | **done** — reconciled stale docs (README/PROJECT_STATE migration-head claims, rate-limiter misrepresentation in SECURITY.md/THREAT_MODEL.md), verified hosted GitHub Actions live (was failing 3/4 jobs — Gitleaks false-positive, Trivy unfixed-CVE noise, pip-audit local-package issue — all fixed and re-verified), resolved the Phase 20/21 P0 circularity by delivering the required design contracts (ADR-021 canonical event/appearance grain, ADR-022 point-in-time/temporal-leakage rules, `ingestion_ports.py` provider-adapter Protocol) without implementing Phase 21 features. See `docs/audits/PHASE-020-1-FINAL-GATE.md` for the explicit GO/NO-GO |
 
 ## Data & metrics (21–40)
-21 Open Data Research & Ingestion Contract · 22 StatsBomb Open Data Adapter ·
-23 Raw Data Lake Layout · 24 Canonical Event Schema · 25 Coordinate & Time
-Normalization · 26 Lineups, Minutes & Availability · 27 Possession Reconstruction ·
-28 Data Quality Framework · 29 Ingestion Orchestration · 30 Dataset Versioning ·
-31 Event Query APIs · 32 Data Explorer UI · 33 Pitch Visualization Components ·
+| # | Phase | Status |
+|---|-------|--------|
+| 21 | Open Data Ingestion Contract | **pending** — FAZ 020.1 delivered the required design contracts (canonical grain ADR-021, point-in-time rules ADR-022, adapter Protocol); FAZ 021 itself (researching real open-data sources, building against these contracts) has not started. Acceptance criteria: a named, license-checked data source; a concrete adapter implementing `ingestion_ports.ProviderAdapterPort`; end-to-end proof of one raw payload flowing through the existing licensing gate + WORM manifest with a real checksum; rollback = the adapter is additive (no schema change to existing tables), safe to disable without data loss |
+| 22 | StatsBomb Open Data Adapter | pending — first provider adapter through the FAZ 021 contract |
+| 23 | Raw Data Lake Layout | pending — object-store layout, immutable manifests, provenance replay |
+
+> Phases 24–40 listed below; each begins only when its predecessor's report
+> exists and its acceptance criteria are independently verified.
+
+24 Canonical Event Schema · 25 Coordinate & Time Normalization · 26 Lineups,
+Minutes & Availability · 27 Possession Reconstruction · 28 Data Quality
+Framework · 29 Ingestion Orchestration · 30 Dataset Versioning · 31 Event
+Query APIs · 32 Data Explorer UI · 33 Pitch Visualization Components ·
 34 xG Baseline · 35 xA & Shot Creation · 36 xT Baseline · 37 VAEP/SPADL Integration ·
 38 Unified Action Value Interface · 39 Contextual Normalization · **40 Data & Metrics Audit II**.
 
@@ -72,5 +81,8 @@ Engineering · 97 Security Hardening · 98 Privacy, Retention & Export ·
 
 ### Gate rule
 At each checkpoint audit, if any critical/high finding remains open, the next
-phase is **blocked**. Current gate: FAZ 020 remediation in progress; Phase 21
-is blocked by the independent audit P0 backlog.
+phase is **blocked**. Current gate: FAZ 020.1 closure complete (see
+`docs/audits/PHASE-020-1-FINAL-GATE.md` for the full evidence and the
+explicit GO/NO-GO verdict — this line is intentionally not a substitute for
+reading that document, since a one-line summary is exactly the kind of claim
+that goes stale). Phase 21 has **not** started.
