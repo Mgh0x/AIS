@@ -1,0 +1,8 @@
+# Verified false positives (Phase 20.1, 2026-08-07): gitleaks' generic-api-key
+# rule matches on string entropy, not actual secret patterns. Both findings
+# below are domain metric-key identifiers, not secrets. Reproduced locally
+# with `docker run zricethezav/gitleaks:latest detect --source=.` against
+# commit 0751d08 -- exactly these two findings, nothing else, confirming CI's
+# "Gitleaks" step failure had no real leaked credential behind it.
+0751d08859be252cf281e1c2b815fbdf3416151d:backend/src/scout/domain/metrics/definitions.py:generic-api-key:60
+0751d08859be252cf281e1c2b815fbdf3416151d:backend/src/scout/domain/metrics/definitions.py:generic-api-key:130
