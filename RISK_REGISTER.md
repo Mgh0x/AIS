@@ -16,7 +16,7 @@ M = medium (scheduled) · L = low (monitored). Owners: domain/eng/security as ta
 | RISK-009 | Point-in-time leakage in future features | C (future) | open | FAZ 084 temporal standards; leakage tests in every ML phase | FAZ 084 |
 | RISK-010 | Multitenant cross-tenant access | C | **mitigated for current routes** | `tenant_memberships` binds authenticated users to active tenants; header-only access returns 403; every new tenant-owned table still requires the boundary | FAZ 020 |
 | RISK-011 | `backend/scout/common/logging.py` imports `structlog`, missing from current env → backend common layer does not import | M | **closed (FAZ 002)** | backend dev deps installed; common.logging imports OK | FAZ 002 |
-| RISK-013 | Initial git commit not yet created (blocked on explicit user approval) → no rollback snapshot yet | M | open | awaiting explicit approval; `.gitignore` prevents secrets/env | FAZ 002+ |
+| RISK-013 | Initial git commit not yet created (blocked on explicit user approval) → no rollback snapshot yet | M | **closed (2026-08-07)** | User explicitly approved; commit `0751d08` made 2026-08-06 and pushed to `origin/master` (`https://github.com/Mgh0x/AIS`); 3 further atomic commits since (`c9057fa`/`2a784fd`/`00cf56a`), all pushed, hosted CI verified green — see `docs/audits/PHASE-020-1-FINAL-GATE.md` | FAZ 002+ |
 | RISK-012 | Inherited foundation had unimportable code (envelope genexpr SyntaxError; wrong domain.players imports) — "validated" claim needs re-proof each phase | H | mitigated (foundation-wise) | fixed in FAZ 001 self-review; CI + golden tests (FAZ 006/007/030) will make recurrence impossible | FAZ 006/007 |
 | RISK-014 | Constitution gates (ruff/mypy/checker) run only locally via `make constitution` — no CI enforcement yet → regressions can slip | M | **closed (FAZ 007)** | `.github/workflows/quality-gates.yml` runs `make constitution` + `make test` on every push/PR (ubuntu-latest, uv frozen lockfile, SHA-pinned setup-uv); mark as required status check on master/main | FAZ 007 |
 | RISK-015 | W5 magic-number warnings in domain code could silently grow if not reviewed each gate | L | monitored | `constitution_check.py` prints W5; zero at FAZ 003; review in every self-review step | every phase |
@@ -43,8 +43,8 @@ M = medium (scheduled) · L = low (monitored). Owners: domain/eng/security as ta
 ## Open critical/high at gate
 RISK-008 remains critical until a real provider adapter writes only through the
 purpose gate and immutable raw manifest. RISK-009 remains open until temporal
-validation and point-in-time joins are implemented. RISK-013 remains open until
-an approved initial commit/remote exists. RISK-016 remains partially mitigated
+validation and point-in-time joins are implemented. RISK-013 is closed — the
+initial commit and remote both exist and are verified (see above). RISK-016 remains partially mitigated
 until distributed (not process-local) rate limiting and managed key rotation
 are in place. RISK-018's database-ownership separation is now verified and
 closed (migration 0011); its one remaining piece — an independent chain-head
