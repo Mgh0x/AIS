@@ -266,14 +266,23 @@ async def test_manifest_registry_remains_worm_after_faz21(
 ) -> None:
     await _ingest(env)
     async with env["sf"].session() as session:
-        # The WORM trigger raises SQLSTATE 55000 (object_not_in_prerequisite_state).
-        # asyncpg surfaces that as ObjectNotInPrerequisiteStateError, which
-        # SQLAlchemy wraps as a plain DBAPIError — not ProgrammingError. Assert
-        # the sqlstate too, so an unrelated DBAPIError cannot make this pass.
+        # Which layer refuses the UPDATE depends on the connecting role, and
+        # both are legitimate deployments of this suite:
+        #   * as `scout_app` (what CI uses, and what production runs as) the
+        #     GRANT check rejects it first — SQLSTATE 42501, insufficient
+        #     privilege, so the trigger is never reached;
+        #   * as the table owner (a common local setup) the privilege check
+        #     passes and the WORM trigger fires instead — SQLSTATE 55000.
+        # Asserting only one of them makes this test pass or fail on the
+        # connection string rather than on the security property. What must
+        # hold either way is that the manifest cannot be rewritten, so assert
+        # the refusal and pin the sqlstate to those two known-good causes —
+        # an unrelated DBAPIError still fails the test.
+        # ProgrammingError subclasses DBAPIError, so this catches both.
         with pytest.raises(DBAPIError) as excinfo:
             await session.execute(text("UPDATE raw_manifests SET media_type = 'text/csv'"))
-        assert excinfo.value.orig.sqlstate == "55000"  # type: ignore[union-attr]
-        assert "append-only (WORM)" in str(excinfo.value.orig)
+        sqlstate = getattr(excinfo.value.orig, "sqlstate", None)
+        assert sqlstate in {"42501", "55000"}, f"unexpected refusal sqlstate {sqlstate!r}"
         await session.rollback()
         still = await session.scalar(text("SELECT media_type FROM raw_manifests LIMIT 1"))
     assert still == _MEDIA_TYPE

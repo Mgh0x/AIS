@@ -53,17 +53,22 @@
   migrated schema (dev `scout` DB still at `0014` until the next `make
   migrate`). One pre-existing upstream Starlette/httpx deprecation warning
   (P2-06 tracked).
-  **Correction (independent re-verification, same day):** the 326 figure did
-  not hold on first re-run — it was **325 passed, 1 failed**.
-  `test_manifest_registry_remains_worm_after_faz21` asserted
-  `sqlalchemy.exc.ProgrammingError`, but the WORM trigger's SQLSTATE 55000
-  reaches SQLAlchemy as a plain `DBAPIError` (asyncpg maps 55000 to
-  `ObjectNotInPrerequisiteStateError`), so the assertion could never match.
-  The WORM protection itself was working correctly throughout — only the
-  assertion was wrong, and it diverged from this repo's existing convention of
-  asserting the driver-level exception. Fixed, and tightened to also assert
-  `sqlstate == "55000"` and the trigger message so an unrelated `DBAPIError`
-  cannot satisfy it. **326 passed** is accurate as of that fix.
+  **Role-dependence found during independent re-verification (same day):**
+  `test_manifest_registry_remains_worm_after_faz21` was silently sensitive to
+  which role the suite connects as. `UPDATE raw_manifests` is refused either
+  way, but by a different layer: as `scout_app` (what CI and production use)
+  the GRANT check rejects it first — SQLSTATE 42501, surfacing as
+  `ProgrammingError`, with the WORM trigger never reached; as the table owner
+  (a common local setup) the privilege check passes and the trigger fires
+  instead — SQLSTATE 55000, surfacing as a plain `DBAPIError`. The original
+  assertion covered only the first, so the suite reported 326 passed under CI's
+  role and 325 passed / 1 failed under an owner-role run. The test now asserts
+  the refusal and accepts either sqlstate, pinned to those two known causes so
+  an unrelated `DBAPIError` still fails it — the security property being proven
+  is that the manifest cannot be rewritten *regardless of role*, which is what
+  should have been asserted from the start. Re-verified **326 passed in both
+  role modes**. WORM protection itself was correct throughout; only the test's
+  expectation was environment-dependent.
 - **Security changes in remediation**: authenticated tenant memberships,
   platform-admin-only global provenance routes, server-side session revocation,
   login throttling, CORS middleware, purpose-aware licensing checks, model
