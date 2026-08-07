@@ -14,7 +14,10 @@ versioned, and reproducible.
 - Every prediction ships confidence + confidence interval + evidence +
   feature importance + training/model version + data quality. Never hide uncertainty.
 - LLMs only explain verified outputs. They never compute metrics.
-- Clean Architecture, DDD, repository pattern, DI, service layer, feature-first.
+- Clean Architecture, DDD, repository pattern, DI, service layer. Module
+  organization follows ADR-023: generic subdomains (auth, audit, tenancy) are
+  vertical slices under `features/`; the football core domain stays layered
+  across `domain/` + `application/` + `infrastructure/`.
 - Scale story: 10M players, 500 competitions, 1000 clubs, 50 years of data.
 - UEFA-audit-able: golden regression records + registry replay.
 

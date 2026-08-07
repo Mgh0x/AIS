@@ -52,3 +52,4 @@ Numbers are sequential and never reused (deprecated ADRs keep their slots).
 | 020 | Financial decision context is informational, not a scoring input | accepted | 2026-08-07 |
 | 021 | Canonical event/appearance grain (design contract for FAZ 021+) | accepted | 2026-08-07 |
 | 022 | Point-in-time and temporal-leakage rules (design contract for FAZ 021+) | accepted | 2026-08-07 |
+| 023 | Module organization — vertical slices for generic subdomains, layers for the core domain | accepted | 2026-08-07 |

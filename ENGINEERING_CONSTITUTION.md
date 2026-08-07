@@ -44,7 +44,9 @@
 - **Lint**: `ruff check` clean (E,F,I,UP,B,SIM,C4).
 - **Types**: `mypy --strict` clean (32 modules, no issues at FAZ 003).
 - **Adopted (soft rules)**: Clean Architecture, DDD, repository pattern,
-  dependency injection, feature-first structure, SOLID, DRY, KISS.
+  dependency injection, SOLID, DRY, KISS. Module organization is not
+  uniformly feature-first — see ADR-023: vertical slices for generic
+  subdomains, layers for the football core domain.
 - No duplicated logic; no hidden dependencies; no dead code at any gate.
 
 ## C. Quality gates (weekly + at every phase gate)
