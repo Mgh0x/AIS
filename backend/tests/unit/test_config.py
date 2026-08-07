@@ -16,7 +16,7 @@ from pydantic import ValidationError
 from scout.common import config as config_module
 from scout.common.config import Settings
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = Path(__file__).resolve().parents[3]
 ENV_EXAMPLE = REPO_ROOT / ".env.example"
 
 EXPECTED_ENV_KEYS = {f"SC_{name.upper()}" for name in Settings.model_fields}

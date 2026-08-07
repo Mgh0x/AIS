@@ -57,7 +57,13 @@
 - No duplicated logic; no hidden dependencies; no dead code at any gate.
 
 ## C. Quality gates (weekly + at every phase gate)
-- **Correctness**: unit/integration/regression/performance for every feature.
+- **Correctness**: `backend/tests/unit/` (no database, must stay fast) and
+  `backend/tests/integration/` (real PostgreSQL, real migration chain) for every
+  feature. Regression (golden records, REQ-TEST-001) and performance suites are
+  required by this constitution but **do not exist yet** — owed at FAZ 030/078.
+  A feature is not "tested" because it has unit tests alone if its real risk is
+  in the database or the HTTP path (see RISK-031, where fake-dependency HTTP
+  tests hid two broken routers).
 - **Reproducibility**: golden records replay byte-identical.
 - **Data/ML**: temporal splits, point-in-time joins, calibration, subgroup checks,
   baseline comparisons, leakage tests.

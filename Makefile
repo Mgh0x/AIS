@@ -1,4 +1,4 @@
-.PHONY: up down infra-ps infra-logs migrate make-migration migration-check migration-history test coverage lint format api worker seed-sample constitution
+.PHONY: up down infra-ps infra-logs migrate make-migration migration-check migration-history test test-unit test-integration coverage lint format api worker seed-sample constitution
 
 up:
 	docker compose up -d --wait --wait-timeout 300
@@ -26,6 +26,13 @@ migration-history:
 
 test:
 	cd backend && uv run pytest
+
+# Fast inner loop: no database, no coverage. ~1s.
+test-unit:
+	cd backend && uv run pytest tests/unit --no-cov
+
+test-integration:
+	cd backend && uv run pytest tests/integration
 
 # Same suite as `test`, plus branch coverage measured against the fail_under
 # floor in pyproject.toml. CI runs this one; `test` stays bare for fast local

@@ -42,7 +42,7 @@ if not _TEST_DB_URL:
 else:
     _SYNC_URL = (_MIGRATION_DB_URL or _TEST_DB_URL).replace("postgresql+asyncpg://", "postgresql://")
 
-_ROOT = Path(__file__).resolve().parents[1]
+_ROOT = Path(__file__).resolve().parents[2]
 
 _APP_TABLES = {
     "audit_events",

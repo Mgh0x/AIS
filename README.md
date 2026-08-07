@@ -43,9 +43,14 @@ backend/
     common/         config, db, errors, ids, logging, tenant
     shared/         typed ids, provenance, value objects
 docs/               design contracts, charter, phase reports
-tests/              unit / integration / regression / performance
+  tests/
+    unit/           no database required — `make test-unit`, ~1s
+    integration/    real PostgreSQL via SC_TEST_DATABASE_URL
 Makefile            dev task runner (uv)
 ```
+
+Golden-record regression (REQ-TEST-001) and performance suites are planned
+for FAZ 030/078; they do not exist yet and are deliberately not listed above.
 
 ## Quickstart
 
