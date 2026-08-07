@@ -189,7 +189,6 @@ class AuditEventResponse(BaseModel):
     created_at: datetime
 
 
-
 class LicenseCreateRequest(BaseModel):
     code: str = Field(min_length=1, max_length=64)
     name: str = Field(min_length=1, max_length=128)
@@ -316,7 +315,6 @@ class ComplianceProfileResponse(BaseModel):
     export_allowed: bool
     blockers: list[str] = Field(default_factory=list)
     restrictions: list[str] = Field(default_factory=list)
-
 
 
 VerdictParam = Literal["RECOMMENDED", "MONITOR", "AVOID", "INSUFFICIENT_DATA"]

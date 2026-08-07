@@ -55,5 +55,3 @@ class SQLLeagueStrengthRepository(LeagueStrengthRepository):
             index=row.index,
             methodology=row.methodology,
         )
-
-

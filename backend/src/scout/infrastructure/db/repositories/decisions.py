@@ -23,6 +23,8 @@ from scout.shared import ClubId, DecisionId, PlayerId, RoleId, TenantId
 
 _VERDICTS = {v.value: v for v in Verdict}
 _DECISION_STATUSES = {s.value: s for s in DecisionStatus}
+
+
 class SQLDecisionRepository(DecisionRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
@@ -222,5 +224,3 @@ def _to_decision(row: models.DecisionRow, evidence: list[EvidenceItem]) -> Decis
         source=row.source,
         version=row.version,
     )
-
-

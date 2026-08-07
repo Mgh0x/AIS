@@ -28,6 +28,8 @@ _PROVIDER_KINDS = {k.value: k for k in ProviderKind}
 _VERIFICATIONS = {v.value: v for v in VerificationStatus}
 _DATASET_STATUSES = {s.value: s for s in DatasetStatus}
 _ARTIFACT_TYPES = {a.value: a for a in ArtifactType}
+
+
 class SQLProvenanceRepository(ProvenanceRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
@@ -276,6 +278,7 @@ class SQLProvenanceRepository(ProvenanceRepository):
 
 # ---------------------------------------------------------------- reference data (FAZ 017)
 
+
 def _to_license(row: models.LicenseRow) -> License:
     return License(
         id=LicenseId(row.id),
@@ -355,5 +358,3 @@ def _to_raw_manifest(row: models.RawManifestRow) -> RawManifest:
         immutable=row.immutable,
         source=SourceVersion(source=row.source, version=row.version),
     )
-
-

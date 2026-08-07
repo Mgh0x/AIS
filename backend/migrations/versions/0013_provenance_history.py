@@ -146,12 +146,8 @@ def downgrade() -> None:
     op.execute(
         "DROP TRIGGER IF EXISTS trg_provenance_history_block_truncate ON provenance_history;"
     )
-    op.execute(
-        "DROP TRIGGER IF EXISTS trg_provenance_history_block_delete ON provenance_history;"
-    )
-    op.execute(
-        "DROP TRIGGER IF EXISTS trg_provenance_history_block_update ON provenance_history;"
-    )
+    op.execute("DROP TRIGGER IF EXISTS trg_provenance_history_block_delete ON provenance_history;")
+    op.execute("DROP TRIGGER IF EXISTS trg_provenance_history_block_update ON provenance_history;")
     op.execute(f"DROP FUNCTION IF EXISTS {_GUARD_FN}();")
     for table in _TRACKED_TABLES:
         op.execute(f"DROP TRIGGER IF EXISTS trg_{table}_history ON {table};")

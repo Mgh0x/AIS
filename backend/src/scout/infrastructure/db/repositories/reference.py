@@ -35,6 +35,8 @@ from scout.shared import (
 _POSITION_LINES = {p.value: p for p in PositionLine}
 _POSITION_SIDES = {s.value: s for s in PositionSide}
 _STAGE_KINDS = {k.value: k for k in StageKind}
+
+
 class SQLReferenceDataRepository:
     """FAZ 017 reference-universe reads: federations, countries, positions,
     venues, seasons, stages and provider-id mappings."""
@@ -212,5 +214,3 @@ def _to_stage(row: models.StageRow) -> Stage:
 
 
 # ---------------------------------------------------------------- player identity (FAZ 018)
-
-

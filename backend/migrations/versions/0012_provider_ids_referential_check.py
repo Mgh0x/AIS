@@ -47,8 +47,7 @@ _ENTITY_TABLES = {
 
 def upgrade() -> None:
     when_clauses = "\n".join(
-        f"WHEN '{entity_type}' THEN "
-        f"EXISTS (SELECT 1 FROM {table} WHERE id = NEW.entity_id)"
+        f"WHEN '{entity_type}' THEN EXISTS (SELECT 1 FROM {table} WHERE id = NEW.entity_id)"
         for entity_type, table in _ENTITY_TABLES.items()
     )
     op.execute(

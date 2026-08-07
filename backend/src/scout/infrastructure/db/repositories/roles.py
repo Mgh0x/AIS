@@ -20,6 +20,8 @@ from scout.infrastructure.db import models
 from scout.shared import RoleId
 
 _ROLE_CATEGORIES = {c.value: c for c in RoleCategory}
+
+
 class SQLRoleRepository(RoleRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
@@ -53,9 +55,7 @@ class SQLRoleRepository(RoleRepository):
             by_role[r.role_id].append(r)
         return [self._build(row, by_role.get(row.id, [])) for row in rows]
 
-    def _build(
-        self, row: models.RoleRow, req_rows: Sequence[models.RoleRequirementRow]
-    ) -> Role:
+    def _build(self, row: models.RoleRow, req_rows: Sequence[models.RoleRequirementRow]) -> Role:
         return Role(
             id=RoleId(row.id),
             name=row.name,
@@ -74,5 +74,3 @@ class SQLRoleRepository(RoleRepository):
             ],
             version=row.version,
         )
-
-

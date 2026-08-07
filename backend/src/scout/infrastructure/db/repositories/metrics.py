@@ -17,6 +17,8 @@ from scout.infrastructure.db import models
 from scout.shared import CompetitionId, PlayerId, SourceVersion
 
 _GAME_STATES = {g.value: g for g in GameState}
+
+
 class SQLMetricRepository(MetricRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session
@@ -83,5 +85,3 @@ def _to_contextual_metric(row: models.PlayerSeasonMetricRow) -> ContextualMetric
         data_quality=DataQualityGrade(row.data_quality),
         source=SourceVersion(source=row.source, version=row.version),
     )
-
-

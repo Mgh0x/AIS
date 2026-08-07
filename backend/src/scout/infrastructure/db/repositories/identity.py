@@ -31,6 +31,8 @@ from scout.shared import (
 
 _ALIAS_KINDS = {k.value: k for k in AliasKind}
 _MEMBERSHIP_KINDS = {k.value: k for k in MembershipKind}
+
+
 class SQLPlayerIdentityRepository(IdentityRepository):
     def __init__(self, session: AsyncSession) -> None:
         self._s = session

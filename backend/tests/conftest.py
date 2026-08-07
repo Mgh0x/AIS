@@ -34,6 +34,8 @@ _RESET_TABLES = (
     "audit_events",
     "decisions",
     "decision_evidence",
+    "ingestion_runs",
+    "dataset_capabilities",
     "raw_manifests",
     "provenance_history",
     "lineage_links",

@@ -6,33 +6,32 @@
 - **Project**: SCOUT — AI-powered Football Recruitment Operating System
 - **Location**: `C:\Projects\SCOUT` · **Git**: initial commit `0751d08` made 2026-08-06, pushed to `origin/master` (`https://github.com/Mgh0x/AIS`, public repo — RISK-033)
 - **Charter**: `docs/charter.md` (v0.1, ratified FAZ 001)
-- **Current phase**: **FAZ 020.1 (final reconciliation and CI validation)
-  complete. FAZ 021 has NOT started.** An earlier edit to this file (between
-  sessions) prematurely declared "FAZ 020 complete, FAZ 021 in progress" —
-  corrected here because, at the time that claim was written, hosted GitHub
-  CI for the published commit had not been checked and was in fact **failing
-  on 3 of 4 jobs** (Gitleaks, Trivy, dependency audit — all now fixed and
-  re-verified, see `docs/audits/PHASE-020-1-CI-VALIDATION.md`), and the
-  Phase 20/21 P0 circularity (some P0 items implicitly required Phase 21
-  implementation work to close) had not been resolved. Both are now
-  addressed: CI fixes verified locally and pushed; the circularity is
-  resolved in `docs/audits/PHASE-020-1-FINAL-GATE.md` §6-7 by separating
-  Phase-20-required *design contracts* (ADR-021 canonical event/appearance
-  grain, ADR-022 point-in-time/temporal-leakage rules, a provider-adapter
-  Protocol with no implementation) from genuinely Phase-21-scoped
-  *implementation* work (a real StatsBomb adapter, canonical event schema
-  code) — Phase 20 now requires and has the former, not the latter.
-  **See `docs/audits/PHASE-020-1-FINAL-GATE.md` for the explicit GO/NO-GO.**
-- **Current implementation head**: Alembic `0014` (0001-0014, plus the
-  historical `420121374128` revision); 34 application tables plus
+- **Current phase**: **FAZ 021 (Open Data Ingestion Contract) complete.**
+  Next: FAZ 022 (StatsBomb Open Data Adapter). Report:
+  `docs/phases/PHASE-021.md`. FAZ 021 delivered the named license-checked
+  source (StatsBomb Open Data, research R2026-021 — the repo's LICENSE.pdf is a
+  custom user agreement, commercial/export axes unverified and fail-closed;
+  Wyscout CC BY 4.0 recorded as the clean option; OpenLigaDB rejected for no
+  explicit license), the ingestion boundary (`IngestionService` + pure domain
+  state machine + run ledger + capability register with zero-vs-unknown
+  semantics), a concrete `ProviderAdapterPort` implementation
+  (`LocalArtifactAdapter`) and an E2E proof of one raw payload through the
+  existing licensing gate + WORM manifest with a real SHA-256. Migration `0015`
+  adds `ingestion_runs` + `dataset_capabilities`; additive only, satisfying the
+  row-21 rollback criterion.
+- **Current implementation head**: Alembic `0015` (0001-0015, plus the
+  historical `420121374128` revision); 37 application tables plus
   `alembic_version`, including tenant memberships, server-side sessions, raw
   manifests (DB-level WORM-protected as of `0009`), `pg_trgm` search indexes
-  (`0010`), and a non-owning `scout_app` application role (`0011`) that cannot
-  `ALTER`/`DISABLE TRIGGER` on WORM tables — closing the previously
-  live-reproducible audit-tampering bypass. `SC_DATABASE_URL` (app) and
+  (`0010`), a non-owning `scout_app` application role (`0011`) that cannot
+  `ALTER`/`DISABLE TRIGGER` on WORM tables, provenance history (`0013`),
+  club-country consistency (`0014`), and the FAZ 021 ingestion tables (`0015`).
+  `SC_DATABASE_URL` (app) and
   `SC_MIGRATION_DATABASE_URL` (owner, used by Alembic) are now split; see
   `.env.example`. The seed is deterministic and idempotent on an
-  already-seeded DB.
+  already-seeded DB, and now also populates the StatsBomb dataset capability
+  register (4 PROVIDED + 4 NOT_PROVIDED, counts NULL = "available, not yet
+  counted").
 - **Last verified gate (FAZ 020.1, personally executed against commit
   `0751d08` and this phase's own fix commits)**: PostgreSQL suite **264
   passed**, 0 skipped, 0 failed against real PostgreSQL (exact command/env in
@@ -45,6 +44,26 @@
   (P2-06 tracked). **Hosted GitHub Actions**: see
   `docs/audits/PHASE-020-1-CI-VALIDATION.md` for the exact run-by-run result
   — do not assume green from the workflow file's existence alone.
+- **Last verified gate (FAZ 021, executed this phase)**: PostgreSQL suite
+  **326 passed** (282 unit + 44 integration) against real PostgreSQL with the
+  owner/app role split; **coverage 84.39%** branch vs the 82% CI floor
+  (`make coverage`); Ruff clean + formatted on `src tests scripts migrations`;
+  mypy strict clean on **80 source files**; constitution `0 fail(s), 0
+  warn(s)`; `alembic check` clean at head `0015` verified on a from-scratch
+  migrated schema (dev `scout` DB still at `0014` until the next `make
+  migrate`). One pre-existing upstream Starlette/httpx deprecation warning
+  (P2-06 tracked).
+  **Correction (independent re-verification, same day):** the 326 figure did
+  not hold on first re-run — it was **325 passed, 1 failed**.
+  `test_manifest_registry_remains_worm_after_faz21` asserted
+  `sqlalchemy.exc.ProgrammingError`, but the WORM trigger's SQLSTATE 55000
+  reaches SQLAlchemy as a plain `DBAPIError` (asyncpg maps 55000 to
+  `ObjectNotInPrerequisiteStateError`), so the assertion could never match.
+  The WORM protection itself was working correctly throughout — only the
+  assertion was wrong, and it diverged from this repo's existing convention of
+  asserting the driver-level exception. Fixed, and tightened to also assert
+  `sqlstate == "55000"` and the trigger message so an unrelated `DBAPIError`
+  cannot satisfy it. **326 passed** is accurate as of that fix.
 - **Security changes in remediation**: authenticated tenant memberships,
   platform-admin-only global provenance routes, server-side session revocation,
   login throttling, CORS middleware, purpose-aware licensing checks, model
@@ -62,12 +81,14 @@
 
 ## Constitution gates (FAZ 003–020 remediation)
 `make constitution` = `constitution_check.py` (R1–R7, machine-checkable) +
-`ruff check` (clean) + `mypy --strict` (clean: **72 files** — 62 before the
-FAZ 020.1 repositories split; see ADR-023).
-Tests via `make test` (`uv run pytest`, **264 passed** with
-`SC_TEST_DATABASE_URL` set; DB-gated tests are no longer intentionally skipped
-in the PostgreSQL validation run). `make coverage` runs the same suite with
-branch coverage against the `fail_under` floor (82%; real figure **83.27%**)
+`ruff check` (clean) + `mypy --strict` (clean: **80 files** — 62 before the
+FAZ 020.1 repositories split, see ADR-023; FAZ 021 adds the ingestion domain +
+application + infrastructure modules).
+Tests via `make test` (`uv run pytest`, **326 passed** with
+`SC_TEST_DATABASE_URL` + `SC_MIGRATION_DATABASE_URL` set; DB-gated tests are no
+longer intentionally skipped in the PostgreSQL validation run). `make coverage`
+runs the same suite with
+branch coverage against the `fail_under` floor (82%; real figure **84.39%**)
 — this is what CI runs, so coverage cannot silently erode.
 R5 (magic numbers) is warn-only; debt tracked RISK-015.
 R7 (FAZ 009): `.env.example` SC_ keys must map to Settings fields (FAIL) and
@@ -135,25 +156,35 @@ in `scout/common/config.py`.
 ### B. Design docs (this effort)
 - `docs/01-architecture.md`..`06-tradeoffs.md`, `docs/charter.md`, phase reports `docs/phases/`.
 
-## Verified at last gate (FAZ 020 remediation)
-- Full source/test/migration Ruff gate: clean.
-- `mypy --strict`: clean on 61 source files.
-- Migration chain: clean upgrade from empty, downgrade to base, upgrade again,
-  and `alembic check` with no drift.
-- Real PostgreSQL suite: 264 passed.
-- Real API probes: unbound tenant denied, CORS preflight succeeds, logout
-  revokes the server-side session, real HTTP decision-creation and
+## Verified at last gate (FAZ 021)
+- Full source/test/migration Ruff gate: clean (and `ruff format`-consistent).
+- `mypy --strict`: clean on 80 source files.
+- Migration chain: clean upgrade from empty and `alembic check` with no drift
+  at head `0015` (proven by `tests/integration/test_migrations.py` against a
+  from-scratch schema).
+- Real PostgreSQL suite: 326 passed (282 unit + 44 integration), coverage
+  84.39% branch vs the 82% CI floor.
+- FAZ 021 E2E: one raw payload from the seeded, license-checked
+  `statsbomb-open-data` dataset flows through `assert_ingest_allowed` and
+  lands in the WORM `raw_manifests` table with a real SHA-256; duplicate
+  re-ingest is a no-op; changed bytes under the same key are refused
+  (provider version is identity); blocked dataset → `LICENSE_DENIED` with no
+  bytes written; `raw_manifests` still rejects a direct UPDATE afterwards.
+- Real API probes (FAZ 020): unbound tenant denied, CORS preflight succeeds,
+  logout revokes the server-side session, real HTTP decision-creation and
   provenance routes verified end-to-end (RISK-031).
-- Git: initial commit `0751d08` exists (2026-08-07); still no remote or branch
-  protection and no live CI run — release-process items, not code blockers.
+- Git: initial commit `0751d08` exists (2026-08-07) and was pushed; branch
+  protection verification is still a release-process item.
 
 ## Known open items (blocking or explicitly deferred)
 - Tenant membership is now enforced for current routes, but every future
   tenant-owned table and object-store path must carry the same boundary.
-- The licensing gate now evaluates declared purposes, but legal review and
-  provider adapters must still prove immutable distribution manifests before
-  any external bytes are ingested — FAZ 021-023 (this phase defines the
-  contract; FAZ 022 adapts StatsBomb; FAZ 023 writes into the object lake).
+- The licensing gate now evaluates declared purposes, and FAZ 021 proved one
+  raw payload end-to-end through the gate + WORM manifest with a real
+  checksum; the **real StatsBomb network adapter** (with canonical
+  event/appearance grain per ADR-021 and re-verified commercial/export terms)
+  is FAZ 022, and the **object lake** (immutable distribution enforcement)
+  is FAZ 023.
 - Audit chain-head signing/anchoring, external WORM ownership and security-event
   coverage remain required before production audit claims.
 - Golden records, full point-in-time event joins, competition/team temporal
@@ -169,9 +200,11 @@ in `scout/common/config.py`.
 - Dual session machinery **resolved at FAZ 012** (ADR-012: single async stack);
   `scout.common.db` hosts the unified Base/mixins; sync `session_scope` seam
   removed; relationship with Celery workers (sync path if needed) deferred.
-- Dev DB `scout` and test DB `scout_test` are migrated to head `0014`: the
-  chain builds 34 application tables plus `alembic_version`; `make seed-sample`
-  populates reference data, the default tenant membership and the registry.
-  `alembic check` is the drift gate. Readiness reports model degraded until a
-  registry record exists.
+- Dev DB `scout` is still migrated to head `0014`; the test DB `scout_test` is
+  re-provisioned by the integration suite at head `0015`. Running
+  `make migrate` brings `scout` to head `0015` (additive: the chain builds 37
+  application tables plus `alembic_version`); `make seed-sample`
+  populates reference data, the default tenant membership, the registry and
+  the StatsBomb capability register. `alembic check` is the drift gate.
+  Readiness reports model degraded until a registry record exists.
 - Env secret default is a placeholder (`change-me-in-production-0123456789abcdef`) — production guard enforces replacement; secret manager integration deferred (FAZ 97).

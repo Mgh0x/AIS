@@ -18,6 +18,7 @@ from scout.infrastructure.db.repositories.competitions import (
 )
 from scout.infrastructure.db.repositories.decisions import SQLDecisionRepository
 from scout.infrastructure.db.repositories.identity import SQLPlayerIdentityRepository
+from scout.infrastructure.db.repositories.ingestion import SQLIngestionRepository
 from scout.infrastructure.db.repositories.metrics import SQLMetricRepository
 from scout.infrastructure.db.repositories.players import SQLPlayerRepository
 from scout.infrastructure.db.repositories.provenance import SQLProvenanceRepository
@@ -29,6 +30,7 @@ __all__ = [
     "SQLClubRepository",
     "SQLCompetitionRepository",
     "SQLDecisionRepository",
+    "SQLIngestionRepository",
     "SQLLeagueStrengthRepository",
     "SQLMetricRepository",
     "SQLModelRegistryRepository",

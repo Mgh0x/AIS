@@ -12,7 +12,7 @@ M = medium (scheduled) · L = low (monitored). Owners: domain/eng/security as ta
 | RISK-005 | No Alembic migration history → schema drift risk | M | **closed (FAZ 016)** | async Alembic chain `backend/migrations/` (0001 initial schema reviewed, 0002 audit WORM); URL from Settings; `alembic check` drift gate (`make migration-check`); DB-gated proof `tests/test_migrations.py` | FAZ 016 |
 | RISK-006 | Percentile anchors are seed values; real re-baselining changes outputs → silent drift | M | open | version bumps + golden records; re-baseline job per doc 02 | FAZ 030/040 |
 | RISK-007 | LLM explainer could emit numbers beyond evidence | M | mitigated | GuardedEvidenceExplainer only restates record; contract test planned | FAZ 094 |
-| RISK-008 | Provider licensing non-compliance (tracking data) | C | **mitigated, not closed** | Purpose-aware rights gate, platform-admin registry routes and raw-manifest gate landed; legal evidence, immutable object enforcement and provider adapter proof remain required | FAZ 020/021-023 |
+| RISK-008 | Provider licensing non-compliance (tracking data) | C | **substantially mitigated (FAZ 021)** | Purpose-aware rights gate, platform-admin registry routes and raw-manifest gate landed (FAZ 019/020). FAZ 021 closed the contract gap: a named license-checked source (`statsbomb-open-data`, verification_ref R2026-021 — LICENSE.pdf is a custom user agreement; commercial/export axes unverified and fail-closed), a concrete `ProviderAdapterPort` adapter (`LocalArtifactAdapter`), and E2E proof that one raw payload writes only through `assert_ingest_allowed` + WORM `register_raw_manifest` with a real SHA-256 (`test_ingestion_end_to_end.py`); `ingestion_runs` records every denial/attempt. Remaining for full closure: the real StatsBomb network adapter + canonical grain (FAZ 022) and object-lake immutable distribution enforcement (FAZ 023) | FAZ 022-023 |
 | RISK-009 | Point-in-time leakage in future features | C (future) | open | FAZ 084 temporal standards; leakage tests in every ML phase | FAZ 084 |
 | RISK-010 | Multitenant cross-tenant access | C | **mitigated for current routes** | `tenant_memberships` binds authenticated users to active tenants; header-only access returns 403; every new tenant-owned table still requires the boundary | FAZ 020 |
 | RISK-011 | `backend/scout/common/logging.py` imports `structlog`, missing from current env → backend common layer does not import | M | **closed (FAZ 002)** | backend dev deps installed; common.logging imports OK | FAZ 002 |
@@ -42,7 +42,10 @@ M = medium (scheduled) · L = low (monitored). Owners: domain/eng/security as ta
 
 ## Open critical/high at gate
 RISK-008 remains critical until a real provider adapter writes only through the
-purpose gate and immutable raw manifest. RISK-009 remains open until temporal
+purpose gate and immutable raw manifest — FAZ 021 proved the contract
+end-to-end on a local mirror (`LocalArtifactAdapter`, real SHA-256, real WORM
+row); the network adapter and object lake (FAZ 022-023) are what finally close
+it. RISK-009 remains open until temporal
 validation and point-in-time joins are implemented. RISK-013 is closed — the
 initial commit and remote both exist and are verified (see above). RISK-016 remains partially mitigated
 until distributed (not process-local) rate limiting and managed key rotation

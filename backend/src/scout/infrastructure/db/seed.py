@@ -359,8 +359,6 @@ async def _seed_reference(session: AsyncSession) -> None:
     await session.flush()
 
 
-
-
 async def _seed_tenant(session: AsyncSession) -> None:
     """The default tenant. Everything tenant-scoped below depends on this row."""
     session.add(
@@ -648,6 +646,7 @@ async def _seed_clubs(session: AsyncSession) -> None:
 
 async def _seed_players(session: AsyncSession) -> None:
     """Players. Depends on clubs."""
+
     def _player(pid: uuid.UUID, name: str, position: str, value: int) -> models.PlayerRow:
         return models.PlayerRow(
             id=pid,
@@ -1077,6 +1076,44 @@ async def _seed_datasets(session: AsyncSession) -> None:
     await session.flush()
 
 
+async def _seed_dataset_capabilities(session: AsyncSession) -> None:
+    """Data-availability facts for the licence-checked dataset (FAZ 021).
+
+    Demonstrates the zero-vs-unknown model for the first named, license-
+    checked open data source (StatsBomb Open Data): capabilities it *is*
+    known to provide are ``PROVIDED`` with a NULL count ("known available,
+    coverage not yet counted" — never coerced to zero); capabilities it does
+    not carry are ``NOT_PROVIDED`` (structurally distinct from zero counts).
+    Counts are filled in by later phases (FAZ 022+ adapter) as coverage is
+    measured.
+    """
+    dataset_id = _det("dataset:statsbomb-open-data")
+    for capability, status in (
+        ("basic_match_data", "provided"),
+        ("player_appearances", "provided"),
+        ("event_data", "provided"),
+        ("shot_data", "provided"),
+        ("tracking_data", "not_provided"),
+        ("video", "not_provided"),
+        ("scout_reports", "not_provided"),
+        ("physical_data", "not_provided"),
+    ):
+        session.add(
+            models.DatasetCapabilityRow(
+                id=_det(f"capability:statsbomb-open-data:{capability}"),
+                dataset_id=dataset_id,
+                capability=capability,
+                status=status,
+                count=None,
+                notes="Global dataset-level availability; per-competition coverage "
+                "populated by the FAZ 022 adapter as it is measured.",
+                source="seed",
+                version="1",
+            )
+        )
+    await session.flush()
+
+
 async def _seed_users(session: AsyncSession) -> None:
     """Dev admin user, its roles and its tenant membership. Depends on the tenant."""
     # --- users (RBAC) ---
@@ -1145,7 +1182,9 @@ async def seed(session: AsyncSession) -> None:
     await _seed_licenses(session)
     await _seed_providers(session)
     await _seed_datasets(session)
+    await _seed_dataset_capabilities(session)
     await _seed_users(session)
+
 
 async def main() -> None:
     settings = _load_settings()

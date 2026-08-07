@@ -692,3 +692,101 @@ class RawManifestRow(TimestampMixin, ProvenanceMixin, Base):
     provider_version: Mapped[str] = mapped_column(String(128), nullable=False)
     purpose: Mapped[str] = mapped_column(String(32), nullable=False)
     immutable: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
+
+
+class IngestionRunRow(TimestampMixin, ProvenanceMixin, Base):
+    """One recorded attempt to land one raw artifact (FAZ 021).
+
+    Append-succeeded only; states follow the ingestion state machine in
+    ``domain/ingestion`` (the CHECK constraint below mirrors it). A run that
+    never reached a success state can never be mistaken for a landed
+    artifact by later analytics.
+    """
+
+    __tablename__ = "ingestion_runs"
+    __table_args__ = (
+        UniqueConstraint("dataset_id", "object_key", name="uq_ingestion_run_key"),
+        Index("ix_ingestion_run_state", "state", "created_at"),
+        CheckConstraint(
+            "state IN ('discovered', 'fetched', 'validated', 'stored', "
+            "'ready_for_normalization', 'license_denied', 'fetch_failed', "
+            "'validation_failed', 'checksum_failed', 'storage_failed')",
+            name="ck_ingestion_run_state",
+        ),
+        CheckConstraint(
+            "byte_size IS NULL OR byte_size >= 0",
+            name="ck_ingestion_run_byte_size",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="RESTRICT"), nullable=False
+    )
+    object_key: Mapped[str] = mapped_column(String(512), nullable=False)
+    state: Mapped[str] = mapped_column(String(32), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(32), nullable=False, server_default="ingest")
+    content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    byte_size: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    media_type: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    provider_version: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    resource_ref: Mapped[str] = mapped_column(String(512), nullable=False, server_default="")
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    warning: Mapped[str | None] = mapped_column(Text, nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    acquired_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class DatasetCapabilityRow(TimestampMixin, ProvenanceMixin, Base):
+    """Zero-vs-unknown-preserving data-availability fact for a dataset (FAZ 21).
+
+    ``status`` is the four-way ``AvailabilityStatus`` and ``count`` is
+    nullable: ``count IS NULL`` with a status that is not ``PROVIDED`` means
+    "unknown", never "zero" — the invariant later analytics rely on (missing
+    statistics are not zero statistics). A ``season_id`` scoped row requires a
+    ``competition_id`` (the same edition-grain rule as ADR-021).
+    """
+
+    __tablename__ = "dataset_capabilities"
+    __table_args__ = (
+        UniqueConstraint(
+            "dataset_id",
+            "capability",
+            "competition_id",
+            "season_id",
+            name="uq_dataset_capability_scope",
+        ),
+        Index("ix_dataset_capability_dataset", "dataset_id"),
+        CheckConstraint(
+            "capability IN ('basic_match_data', 'player_appearances', 'event_data', "
+            "'shot_data', 'tracking_data', 'video', 'scout_reports', 'physical_data')",
+            name="ck_dataset_capability_kind",
+        ),
+        CheckConstraint(
+            "status IN ('provided', 'not_provided', 'unknown', 'not_applicable')",
+            name="ck_dataset_capability_status",
+        ),
+        CheckConstraint(
+            "count IS NULL OR count >= 0",
+            name="ck_dataset_capability_count",
+        ),
+        CheckConstraint(
+            "competition_id IS NOT NULL OR season_id IS NULL",
+            name="ck_dataset_capability_season_scope",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dataset_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("datasets.id", ondelete="RESTRICT"), nullable=False
+    )
+    capability: Mapped[str] = mapped_column(String(32), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    competition_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("competitions.id", ondelete="RESTRICT"), nullable=True
+    )
+    season_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("seasons.id", ondelete="RESTRICT"), nullable=True
+    )
+    notes: Mapped[str] = mapped_column(Text, nullable=False, server_default="")

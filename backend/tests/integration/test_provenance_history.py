@@ -52,9 +52,7 @@ async def seeded_license() -> str:
         yield license_id
     finally:
         await owner_conn.execute("ALTER TABLE provenance_history DISABLE TRIGGER USER")
-        await owner_conn.execute(
-            "DELETE FROM provenance_history WHERE entity_id = $1", license_id
-        )
+        await owner_conn.execute("DELETE FROM provenance_history WHERE entity_id = $1", license_id)
         await owner_conn.execute("ALTER TABLE provenance_history ENABLE TRIGGER USER")
         await owner_conn.execute("DELETE FROM licenses WHERE id = $1", license_id)
         await owner_conn.close()
@@ -94,8 +92,7 @@ async def test_multiple_updates_preserve_every_prior_version(seeded_license: str
         names = [
             json.loads(r["snapshot"])["name"]
             for r in await conn.fetch(
-                "SELECT snapshot FROM provenance_history "
-                "WHERE entity_id = $1 ORDER BY created_at",
+                "SELECT snapshot FROM provenance_history WHERE entity_id = $1 ORDER BY created_at",
                 seeded_license,
             )
         ]

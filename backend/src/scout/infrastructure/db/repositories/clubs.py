@@ -32,5 +32,3 @@ class SQLClubRepository(ClubRepository):
             is_national=row.is_national,
             source=SourceVersion(source=row.source, version=row.version),
         )
-
-

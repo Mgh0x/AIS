@@ -36,8 +36,8 @@ Legend: `[done] [in-progress] [blocked] [pending] [next]`
 ## Data & metrics (21–40)
 | # | Phase | Status |
 |---|-------|--------|
-| 21 | Open Data Ingestion Contract | **pending** — FAZ 020.1 delivered the required design contracts (canonical grain ADR-021, point-in-time rules ADR-022, adapter Protocol); FAZ 021 itself (researching real open-data sources, building against these contracts) has not started. Acceptance criteria: a named, license-checked data source; a concrete adapter implementing `ingestion_ports.ProviderAdapterPort`; end-to-end proof of one raw payload flowing through the existing licensing gate + WORM manifest with a real checksum; rollback = the adapter is additive (no schema change to existing tables), safe to disable without data loss |
-| 22 | StatsBomb Open Data Adapter | pending — first provider adapter through the FAZ 021 contract |
+| 21 | Open Data Ingestion Contract | **done** — researched license-checked open-data candidates (R2026-021: StatsBomb Open Data = custom user agreement; commercial/export axes fail-closed; Wyscout = CC BY 4.0; OpenLigaDB rejected for no explicit license); built the ingestion boundary around the FAZ 020.1 contracts: pure domain state machine + run ledger + capability register with zero-vs-unknown semantics, `IngestionService` (the only sanctioned path to `register_raw_manifest`), concrete `LocalArtifactAdapter` implementing `ingestion_ports.ProviderAdapterPort`, dev raw-artifact store, additive migration `0015` (`ingestion_runs`, `dataset_capabilities`); E2E proof of one raw payload through the existing licensing gate + WORM manifest with a real SHA-256, over real PostgreSQL. 326 tests, 84.39% branch coverage (≥82), ruff/mypy/constitution/alembic-check clean. Report: `docs/phases/PHASE-021.md` |
+| 22 | StatsBomb Open Data Adapter | pending — real network adapter through the FAZ 021 contract; canonical event/appearance grain (ADR-021); per-competition capability counts |
 | 23 | Raw Data Lake Layout | pending — object-store layout, immutable manifests, provenance replay |
 
 > Phases 24–40 listed below; each begins only when its predecessor's report
@@ -85,4 +85,5 @@ phase is **blocked**. Current gate: FAZ 020.1 closure complete (see
 `docs/audits/PHASE-020-1-FINAL-GATE.md` for the full evidence and the
 explicit GO/NO-GO verdict — this line is intentionally not a substitute for
 reading that document, since a one-line summary is exactly the kind of claim
-that goes stale). Phase 21 has **not** started.
+that goes stale). Phase 21 is **complete** (report `docs/phases/PHASE-021.md`);
+next: FAZ 022 (StatsBomb adapter).

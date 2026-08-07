@@ -40,7 +40,9 @@ if not _TEST_DB_URL:
     ]
     _SYNC_URL = ""
 else:
-    _SYNC_URL = (_MIGRATION_DB_URL or _TEST_DB_URL).replace("postgresql+asyncpg://", "postgresql://")
+    _SYNC_URL = (_MIGRATION_DB_URL or _TEST_DB_URL).replace(
+        "postgresql+asyncpg://", "postgresql://"
+    )
 
 _ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,6 +57,8 @@ _APP_TABLES = {
     "decisions",
     "federations",
     "identity_resolutions",
+    "ingestion_runs",
+    "dataset_capabilities",
     "league_strengths",
     "licenses",
     "lineage_links",
@@ -111,7 +115,7 @@ def test_migration_chain_is_consistent_and_audit_is_worm() -> None:
         ).fetchall()
         tables = {r[0] for r in rows}
         assert tables == _APP_TABLES | {"alembic_version"}
-        assert len(tables) == 36
+        assert len(tables) == 38
         assert conn.execute("SELECT version_num FROM alembic_version").fetchone()[0]
 
         check_names = {

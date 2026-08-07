@@ -73,5 +73,3 @@ def _to_player(row: models.PlayerRow) -> Player:
         source=SourceVersion(source=row.source, version=row.version),
         duplicate_of=PlayerId(row.duplicate_of) if row.duplicate_of else None,
     )
-
-
