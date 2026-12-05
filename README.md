@@ -38,14 +38,14 @@ backend/
     api/            FastAPI delivery, RBAC, OpenAPI
     application/    use-cases + ports + decision pipeline
     domain/         pure business logic (zero I/O)
+    features/       bounded-context features (tenants, auth, audit)
     infrastructure/ SQLAlchemy, repositories, model registry, LLM adapter
-  features/       bounded-context features (tenants, auth, audit)
     common/         config, db, errors, ids, logging, tenant
     shared/         typed ids, provenance, value objects
-docs/               design contracts, charter, phase reports
   tests/
     unit/           no database required — `make test-unit`, ~1s
     integration/    real PostgreSQL via SC_TEST_DATABASE_URL
+docs/               design contracts, charter, phase reports
 Makefile            dev task runner (uv)
 ```
 
@@ -67,9 +67,8 @@ uv run --directory backend pytest
 The `make` targets remain available on Unix/CI hosts. On Windows, use the uv
 commands above because GNU make is not part of the project prerequisites.
 
-Migrations live in `backend/migrations/` (Alembic, async; current head `0014`,
-verified 2026-08-07 via `alembic heads`/`alembic history` — see
-`docs/audits/PHASE-020-1-FINAL-GATE.md`). During development:
+Migrations live in `backend/migrations/` (Alembic, async; current head `0015`;
+see `PROJECT_STATE.md` for the latest migration validation). During development:
 `make migrate` applies pending revisions; `make make-migration name="..."`
 generates an autogenerate revision (always review it); `make migration-check`
 runs `alembic check` (drift between models and schema).
